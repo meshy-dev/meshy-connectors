@@ -1,7 +1,7 @@
 ---
 name: {{ skill.name }}
-description: Meshy 3D 生成技能 - 文字或图片生成 3D 模型、给模型上贴图、生成图片、查看进度和积分、下载模型
-version: 0.1.0
+description: Meshy 3D 生成技能 - 文字或图片生成 3D 模型、给模型上贴图、生成图片、绑骨和动画、重拓扑、浮雕、查看进度和积分、下载模型
+version: 0.2.0
 author: Meshy
 ---
 
@@ -34,11 +34,28 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 | `show_model` | 在对话里用卡片展示模型或图片：生成中显示进度，完成后显示缩略图、3D 预览和下载 |
 | `open_meshy_studio` | 打开 Meshy：显示积分余额和最新模型，可以查看、下载、贴图或生成 |
 
+### 逐步开放的工具
+
+下面这些工具由 Meshy 按站点和客户端逐步开放。工具列表里有才能用；没有就是还没开放，不要调用，也不要跟用户说能做。
+
+| 工具 | 用途 |
+| --- | --- |
+| `multi_image_to_3d` | 用同一个物体不同角度的几张图片生成 3D 模型 |
+| `remesh_model` | 把模型改成指定的面数和拓扑（三角面或四边面），保留贴图，比如满足游戏引擎的面数预算 |
+| `check_rigging` | 绑骨前检查模型能不能绑骨，以及该用哪种骨架（`biped` 人形或 `quadruped` 四足） |
+| `rig_model` | 给角色绑骨，自带走路和跑步动画 |
+| `list_animations` | 查动作库，找 `animate_model` 要用的动作 ID，比如跳舞、挥手 |
+| `text_to_motion` | 动作库里没有合适的动作时，用文字描述生成一段 2～10 秒的动作 |
+| `animate_model` | 把动作库里的动作或 `text_to_motion` 生成的动作套到绑好骨的角色上，生成一段动画 |
+| `image_to_relief` | 用一张照片生成浮雕，用于 3D 打印、激光雕刻或 CNC 加工；其他工具（比如贴图）不接受浮雕 |
+
 ## 常用流程
 
 - **文字生成 3D**：`text_to_3d_preview` → 用 `get_task` 等它成功 → 用户要贴图时再调 `text_to_3d_refine` → 再用 `get_task` 等它成功。
 - **图片生成 3D**：用户给了图片链接，直接调 `image_to_3d`；图片在用户电脑上而宿主附带不了，先 `create_upload`。
 - **先出图再出模型**：`text_to_image` → 成功后取其中一张图片链接 → `image_to_3d`。
+- **角色动画**：`check_rigging`（有就先调，按它给的 `animation_type` 绑骨）→ `rig_model` → `list_animations` 找动作，找不到合适的就用 `text_to_motion` 生成 → `animate_model`。每一步都用 `get_task` 等上一步成功。
+- **3D 打印浮雕**：`image_to_relief`，要 3D 打印时在 `target_formats` 里加 `stl`，成功后用 `download_model` 下载。
 - **展示结果**：任务创建后用 `show_model` 展示一次，卡片会自己刷新进度，不要对同一个任务反复调用。
 
 ## 注意事项
@@ -47,4 +64,5 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - 生成会消耗积分。生成前可以用 `get_balance` 看余额和价格；余额不足时告诉用户，不要反复重试。
 - `get_task` 和 `download_model` 返回的链接会过期，要用时重新获取。
 - `download_model` 会计入用户套餐的每月下载次数（有上限的套餐）。
+- `remesh_model`、`check_rigging`、`rig_model` 只接受在这里或通过 Meshy API 生成的模型，不接受在 Meshy 网站上生成的模型。
 - 生成通常要几十秒到几分钟。等待时间隔查询 `get_task`，不要连续密集调用。
