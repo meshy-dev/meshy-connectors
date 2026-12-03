@@ -1,7 +1,7 @@
 ---
 name: {{ skill.name }}
 description: Meshy 3D 生成技能 - 文字或图片生成 3D 模型、给模型上贴图、生成图片、绑骨和动画、重拓扑、浮雕、查看进度和积分、下载模型
-version: 0.2.0
+version: 0.1.1
 author: Meshy
 ---
 
