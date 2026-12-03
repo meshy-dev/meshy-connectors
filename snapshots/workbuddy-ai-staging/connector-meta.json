@@ -8,7 +8,7 @@
   "source": "meshy-staging",
   "type": "mcp",
   "auth_mode": "server-side",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "examples_zh": [
     "用 Meshy 生成一个卡通风格的木质宝箱 3D 模型",
     "把这张图片转成 3D 模型",
