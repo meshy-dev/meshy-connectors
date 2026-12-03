@@ -32,7 +32,7 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 | `workbuddy-ai-staging` | site/ai, host/workbuddy, env/staging | `mcp.staging.meshy.ai` | 0.1.2 | no, test only |
 | `minimax-ai` | site/ai, host/minimax | `mcp.meshy.ai` | 0.1.2 | no, waiting for MiniMax |
 
-At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made 0.1.1 packages they replaced; since 0.1.2 every package takes `workbuddy-cn`'s description from base, under its own name; since 0.1.3 (0.1.2 for the unpublished two) the skill names no tools: the hosted MCP's tool definitions and server instructions say what each tool does, and the skill keeps only the sign-in. There is no China staging package: meshy.cn has no staging server, and its network cannot reach `*.meshy.ai`.
+At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made 0.1.1 packages they replaced; since 0.1.2 every package takes `workbuddy-cn`'s description from base, under its own name; since 0.1.3 (0.1.2 for the unpublished two) the skill also names the hosted MCP's tools added since 0.1.1, and puts the server's own tool definitions and instructions first: where they differ from the skill, they win. There is no China staging package: meshy.cn has no staging server, and its network cannot reach `*.meshy.ai`.
 
 `minimax-ai` is the US region's MiniMax Plugin. It holds no server address: MiniMax allows no OAuth in a plugin's `*.mcp.json`, so MiniMax's Connector connects to `mcp.meshy.ai` and signs users in, and the package's `meshy.app.json` names that App by its provider. MiniMax confirms the provider only after it has connected and tested the server (MiniMax's App (MCP Server) Integration Guide); until then `host.minimax.provider` holds the one Meshy proposes, and the package is not submitted. Submit the zip on MiniMax's form with the US region and the `name` from `plugin.json` (MiniMax's Plugin Development and Submission Guide, §9).
 
@@ -62,7 +62,8 @@ Once a target is `published: true`, its `id`, `mcp.server_key` and skill name st
 
 ## Not here yet
 
-- CI: snapshots, frozen identities, version bumps, no internal hosts in public packages.
+- CI: snapshots, the skill's tool names against each site's hosted `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
+- One hosted-MCP skill merged from today's WorkBuddy, GPT and Kimi texts. `base/skill/SKILL.md` is WorkBuddy's 0.1.1 skill plus the tools added since.
 - The GPT and Kimi exporters.
 - `minimax-cn`, the China region's MiniMax package.
 - The submodule in meshy-integrations.
