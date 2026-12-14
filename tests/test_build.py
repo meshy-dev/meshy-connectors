@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -73,6 +74,9 @@ class SchemaTest(unittest.TestCase):
     def test_a_misspelt_key_fails(self):
         with self.assertRaisesRegex(build.BuildError, "'ulr' was unexpected"):
             build.validate({"mcp": {"ulr": "https://x"}}, "layer.yaml", partial=True)
+
+    def test_a_null_in_a_layer_deletes_and_passes_the_schema(self):
+        build.validate({"skill": None, "host": {"ui_cards": True}}, "layer.yaml", partial=True)
 
     def test_a_wrong_type_fails_in_a_layer(self):
         with self.assertRaisesRegex(build.BuildError, "mcp.timeout_ms"):
@@ -213,6 +217,109 @@ class MiniMaxExporterTest(unittest.TestCase):
         for message, config in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config)
+
+
+class OpenAIExporterTest(unittest.TestCase):
+    # Every value differs from every other, so a field taken from the wrong one shows.
+    REVIEW = {
+        "test_cases": {
+            "positive": [{"description": f"p{i}", "prompt": f"pp{i}", "tools_triggered": f"t{i}",
+                          "expected_behavior": f"e{i}"} for i in range(5)],
+            "negative": [{"description": f"n{i}", "prompt": f"np{i}"} for i in range(3)],
+        },
+        "demo_recording_url": "https://demo.example/v.mp4",
+        "commerce": False,
+        "commerce_description": "No sales.",
+    }
+    CONFIG = {
+        "id": "meshy-x", "version": "1.2.3", "published": False, "author": "Author",
+        "display_name": {"zh": "名字", "en": "Name"},
+        "description": {"zh": "描述", "en": "Description"},
+        "examples": {"zh": ["例子"], "en": ["Prompt one", "Prompt two"]},
+        "cli_skills": {},
+        "mcp": {"url": "https://mcp.example/mcp", "transport": "streamable-http", "auth": "oauth",
+                "timeout_ms": 1500, "server_key": "meshy-key"},
+        "assets": {"icon": "assets/icon.svg", "license": "openai/LICENSE"},
+        "host": {"ui_cards": True, "openai": {
+            "short_description": "Short", "long_description": "Long", "category": "Category",
+            "capabilities": ["Capability"], "keywords": ["keyword"], "license": "MIT",
+            "website_url": "https://web.example", "support_url": "https://support.example",
+            "privacy_policy_url": "https://privacy.example", "terms_of_service_url": "https://terms.example",
+            "brand_color": "#111111", "brand_color_dark": "#222222", "oauth_client": "cimd",
+            "server_description": "Server line",
+            "skills": {"skill-a": {"display_name": "Skill A", "short_description": "Does A",
+                                   "default_prompt": "Use $skill-a now."}},
+            "review": REVIEW, "release_notes": "Notes"}},
+    }
+    SOURCES = {"icon": b"<svg/>", "license": b"license text",
+               "cli_skills": {"skill-a": {"SKILL.md": b"skill", "references/x.md": b"x"}}}
+
+    def export(self, config=None, sources=None):
+        from exporters import openai
+        files = openai.export(config or self.CONFIG, sources or self.SOURCES)
+        return files, json.loads(files["plugin.json"]), json.loads(files["mcp.json"])
+
+    def test_fields_land_where_openai_reads_them(self):
+        files, manifest, servers = self.export()
+        ui = manifest["extensions"]["com.openai"]["interface"]
+        self.assertEqual(
+            {k: manifest[k] for k in ("name", "version", "description", "author", "homepage", "license", "keywords")},
+            {"name": "meshy-x", "version": "1.2.3", "description": "Description",
+             "author": {"name": "Author", "url": "https://web.example"}, "homepage": "https://web.example",
+             "license": "MIT", "keywords": ["keyword"]})
+        self.assertEqual(ui, {
+            "displayName": "Name", "shortDescription": "Short", "longDescription": "Long", "developerName": "Author",
+            "category": "Category", "capabilities": ["Capability"], "websiteURL": "https://web.example",
+            "supportURL": "https://support.example", "privacyPolicyURL": "https://privacy.example",
+            "termsOfServiceURL": "https://terms.example", "defaultPrompt": ["Prompt one", "Prompt two"],
+            "brandColor": "#111111", "brandColorDark": "#222222", "composerIcon": "./assets/composer-icon.svg",
+            "logo": "./assets/logo.svg"})
+        self.assertEqual(manifest["extensions"]["com.openai"]["review"], self.REVIEW)
+        self.assertEqual(manifest["extensions"]["com.openai"]["publication"], {"release_notes": "Notes"})
+        self.assertEqual(servers["mcpServers"], {"meshy-key": {
+            "type": "streamable-http", "url": "https://mcp.example/mcp",
+            "extensions": {"com.openai": {"auth": {"type": "oauth", "client": {"mode": "cimd"}}}}}})
+        self.assertEqual(files["skills/skill-a/agents/openai.yaml"].decode(), "\n".join([
+            "interface:",
+            '  display_name: "Skill A"',
+            '  short_description: "Does A"',
+            '  icon_small: "./assets/meshy-composer-icon.svg"',
+            '  default_prompt: "Use $skill-a now."',
+            "dependencies:",
+            "  tools:",
+            '    - type: "mcp"',
+            '      value: "meshy-key"',
+            '      description: "Server line"',
+            '      transport: "streamable_http"',
+            '      url: "https://mcp.example/mcp"',
+            ""]))
+        self.assertEqual(sorted(files), [
+            "LICENSE", "assets/composer-icon.svg", "assets/logo.svg", "mcp.json", "plugin.json",
+            "skills/skill-a/SKILL.md", "skills/skill-a/agents/openai.yaml",
+            "skills/skill-a/assets/meshy-composer-icon.svg", "skills/skill-a/references/x.md"])
+        self.assertEqual(files["LICENSE"], b"license text")
+        self.assertEqual({files[p] for p in files if p.endswith(".svg")}, {b"<svg/>"})
+        self.assertNotIn(b"requires_local_executor", files["plugin.json"])
+
+    def test_refusals(self):
+        openai = self.CONFIG["host"]["openai"]
+        skill = openai["skills"]["skill-a"]
+
+        def with_openai(**changes):
+            return dict(self.CONFIG, host={"ui_cards": True, "openai": dict(openai, **changes)})
+
+        cases = {
+            "needs host.openai": (dict(self.CONFIG, host={"ui_cards": True}), None),
+            "needs cli_skills": (None, {"icon": b"", "license": b""}),
+            "needs assets.license": (None, {"icon": b"", "cli_skills": self.SOURCES["cli_skills"]}),
+            "display_name.en is over 30": (dict(self.CONFIG, display_name={"zh": "名", "en": "N" * 31}), None),
+            "at most 3 different prompts": (dict(self.CONFIG, examples={"zh": ["例"], "en": ["a", "b", "c", "d"]}), None),
+            "cli_skills ships": (with_openai(skills={"skill-b": skill}), None),
+            "does not name": (with_openai(skills={"skill-a": dict(skill, default_prompt="Use it.")}), None),
+        }
+        for message, (config, sources) in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.export(config, sources)
 
 
 class ZipTest(unittest.TestCase):

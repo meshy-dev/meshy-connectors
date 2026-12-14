@@ -1,0 +1,197 @@
+{
+  "source": "tools/list of https://mcp.meshy.ai/mcp (production), 2026-12-14: each tool's name and the names of its input parameters.",
+  "tools": {
+    "animate_model": [
+      "action_ids",
+      "motion_task_id",
+      "request_id",
+      "task_id"
+    ],
+    "app_image_to_3d": [
+      "ai_model",
+      "geometry_resolution",
+      "image_upload_id",
+      "image_url",
+      "request_id",
+      "should_remesh",
+      "should_texture",
+      "texture_model",
+      "topology"
+    ],
+    "app_image_to_image": [
+      "aspect_ratio",
+      "image_upload_id",
+      "image_url",
+      "prompt",
+      "request_id"
+    ],
+    "check_rigging": [
+      "request_id",
+      "task_id"
+    ],
+    "create_upload": [
+      "format",
+      "purpose",
+      "size_bytes"
+    ],
+    "download_model": [
+      "animation",
+      "consumer",
+      "format",
+      "no_zip",
+      "task_id"
+    ],
+    "get_account": [],
+    "get_balance": [],
+    "get_task": [
+      "task_id",
+      "task_type",
+      "wait_seconds"
+    ],
+    "image_to_3d": [
+      "ai_model",
+      "auto_size",
+      "enable_pbr",
+      "geometry_resolution",
+      "image_file",
+      "image_upload_id",
+      "image_url",
+      "origin_at",
+      "pose_mode",
+      "request_id",
+      "should_remesh",
+      "should_texture",
+      "target_polycount",
+      "texture_model",
+      "texture_prompt",
+      "topology"
+    ],
+    "image_to_image": [
+      "ai_model",
+      "aspect_ratio",
+      "image_file",
+      "image_upload_id",
+      "image_url",
+      "prompt",
+      "request_id"
+    ],
+    "image_to_relief": [
+      "base_thickness_mm",
+      "bend_angle",
+      "bend_axis",
+      "bend_mode",
+      "carving_depth_mm",
+      "carving_mode",
+      "color_mapping",
+      "image_file",
+      "image_upload_id",
+      "image_url",
+      "remove_base",
+      "request_id",
+      "size_mm",
+      "target_formats",
+      "variant"
+    ],
+    "list_animations": [
+      "category",
+      "limit",
+      "rig_type",
+      "search",
+      "sub_category"
+    ],
+    "list_tasks": [
+      "filter",
+      "kind",
+      "page",
+      "page_size"
+    ],
+    "multi_image_to_3d": [
+      "ai_model",
+      "auto_size",
+      "enable_pbr",
+      "image_upload_ids",
+      "image_urls",
+      "origin_at",
+      "pose_mode",
+      "request_id",
+      "should_remesh",
+      "should_texture",
+      "target_polycount",
+      "texture_prompt",
+      "topology"
+    ],
+    "open_meshy_studio": [],
+    "remesh_model": [
+      "request_id",
+      "target_polycount",
+      "task_id",
+      "topology"
+    ],
+    "resize_model": [
+      "origin_at",
+      "request_id",
+      "resize_height",
+      "resize_longest_side",
+      "task_id"
+    ],
+    "rig_model": [
+      "animation_type",
+      "height_meters",
+      "include_fingers",
+      "request_id",
+      "skeleton_template",
+      "task_id"
+    ],
+    "show_model": [
+      "task_id",
+      "task_type"
+    ],
+    "text_to_3d_preview": [
+      "ai_model",
+      "auto_size",
+      "geometry_resolution",
+      "origin_at",
+      "pose_mode",
+      "prompt",
+      "request_id",
+      "should_remesh",
+      "target_polycount",
+      "topology"
+    ],
+    "text_to_3d_refine": [
+      "ai_model",
+      "auto_size",
+      "enable_pbr",
+      "origin_at",
+      "preview_task_id",
+      "request_id",
+      "texture_image_url",
+      "texture_prompt",
+      "texture_resolution"
+    ],
+    "text_to_image": [
+      "ai_model",
+      "aspect_ratio",
+      "prompt",
+      "request_id"
+    ],
+    "text_to_motion": [
+      "duration",
+      "mode",
+      "prompt",
+      "request_id"
+    ],
+    "texture_model": [
+      "ai_model",
+      "enable_pbr",
+      "model_upload_id",
+      "request_id",
+      "task_id",
+      "texture_image_upload_id",
+      "texture_image_url",
+      "texture_image_urls",
+      "texture_prompt",
+      "texture_resolution"
+    ]
+  }
+}

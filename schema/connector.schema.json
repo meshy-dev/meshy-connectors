@@ -5,7 +5,7 @@
   "description": "Layer files are checked against this schema with every `required` and `pattern` removed: a layer may set any subset of it, with variables still in its strings, but no key it lacks.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "version", "published", "author", "display_name", "description", "examples", "skill", "mcp", "assets", "host"],
+  "required": ["id", "version", "published", "author", "display_name", "description", "examples", "mcp", "assets", "host"],
   "properties": {
     "id": {
       "description": "The package's identity on its platform. Frozen once published.",
@@ -37,12 +37,65 @@
       }
     },
     "skill": {
+      "description": "The hosted-MCP skill, rendered from base/ with its variables expanded. A package that ships the CLI skills instead (cli_skills) deletes it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "source"],
       "properties": {
         "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "source": { "description": "A path under base/.", "type": "string" }
+      }
+    },
+    "cli_skills": {
+      "description": "Skills vendored from another repository into vendor/<vendor>/, with an overlay from base/ laid over them. They are taken as written: no variables expand in them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vendor", "names", "overlay", "based_on", "patches", "hosted_tools"],
+      "properties": {
+        "vendor": {
+          "description": "vendor/<vendor>.json pins the release; vendor/<vendor>/ holds its files.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "names": {
+          "description": "The skills to ship, each from the vendored skills/<name>/. Frozen once published.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+        },
+        "overlay": {
+          "description": "A folder under base/: <name>/SKILL.md replaces the vendored SKILL.md; the rest of <name>/ and all of _shared/ add files to the skill.",
+          "type": "string"
+        },
+        "based_on": {
+          "description": "Per skill, the sha256 of the vendored SKILL.md its overlay SKILL.md was written against.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        },
+        "patches": {
+          "description": "Exact replacements in the vendored files: old must occur exactly once in each skill's copy of the file.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "old", "new"],
+            "properties": {
+              "file": { "description": "A path inside the skill folder.", "type": "string" },
+              "old": { "type": "string", "minLength": 1 },
+              "new": { "type": "string" }
+            }
+          }
+        },
+        "hosted_tools": {
+          "description": "Every hosted tool, parameter or result word the overlay's own text names must be in this list.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["list", "other_words"],
+          "properties": {
+            "list": { "description": "A path under base/: the server's tools and their parameter names.", "type": "string" },
+            "other_words": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
       }
     },
     "mcp": {
@@ -66,7 +119,8 @@
       "additionalProperties": false,
       "required": ["icon"],
       "properties": {
-        "icon": { "description": "A path under base/.", "type": "string" }
+        "icon": { "description": "A path under base/.", "type": "string" },
+        "license": { "description": "A path under base/: the license text, for packages that carry one.", "type": "string" }
       }
     },
     "host": {
@@ -105,11 +159,111 @@
               "enum": ["zh", "en"]
             }
           }
+        },
+        "openai": {
+          "description": "OpenAI's plugin directory (ChatGPT and Codex): the manifest fields only it reads.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["short_description", "long_description", "category", "capabilities", "keywords", "license",
+                       "website_url", "support_url", "privacy_policy_url", "terms_of_service_url", "brand_color",
+                       "brand_color_dark", "oauth_client", "server_description", "skills", "review", "release_notes"],
+          "properties": {
+            "short_description": { "type": "string", "minLength": 1, "maxLength": 30 },
+            "long_description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+            "category": { "type": "string", "minLength": 1 },
+            "capabilities": {
+              "type": "array",
+              "maxItems": 20,
+              "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+            },
+            "keywords": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } },
+            "license": { "description": "The license's SPDX identifier; assets.license is its text.", "type": "string", "minLength": 1 },
+            "website_url": { "$ref": "#/$defs/https" },
+            "support_url": { "$ref": "#/$defs/https" },
+            "privacy_policy_url": { "$ref": "#/$defs/https" },
+            "terms_of_service_url": { "$ref": "#/$defs/https" },
+            "brand_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "brand_color_dark": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+            "oauth_client": {
+              "description": "How the host registers as an OAuth client: cimd, by Client ID Metadata Document.",
+              "enum": ["cimd"]
+            },
+            "server_description": {
+              "description": "What each CLI skill's agents/openai.yaml says the MCP server does.",
+              "type": "string",
+              "minLength": 1
+            },
+            "skills": {
+              "description": "Per CLI skill, its agents/openai.yaml: the name, line and starter prompt the host shows.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["display_name", "short_description", "default_prompt"],
+                "properties": {
+                  "display_name": { "type": "string", "minLength": 1 },
+                  "short_description": { "type": "string", "minLength": 1 },
+                  "default_prompt": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
+            "review": {
+              "description": "What OpenAI's reviewers run.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["test_cases", "demo_recording_url", "commerce", "commerce_description"],
+              "properties": {
+                "test_cases": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["positive", "negative"],
+                  "properties": {
+                    "positive": {
+                      "type": "array",
+                      "minItems": 5,
+                      "maxItems": 5,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["description", "prompt", "tools_triggered", "expected_behavior"],
+                        "properties": {
+                          "description": { "type": "string", "minLength": 1 },
+                          "prompt": { "type": "string", "minLength": 1 },
+                          "tools_triggered": { "type": "string", "minLength": 1 },
+                          "expected_behavior": { "type": "string", "minLength": 1 },
+                          "file_attachment_urls": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/https" } }
+                        }
+                      }
+                    },
+                    "negative": {
+                      "type": "array",
+                      "minItems": 3,
+                      "maxItems": 3,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["description", "prompt"],
+                        "properties": {
+                          "description": { "type": "string", "minLength": 1 },
+                          "prompt": { "type": "string", "minLength": 1 }
+                        }
+                      }
+                    }
+                  }
+                },
+                "demo_recording_url": { "$ref": "#/$defs/https" },
+                "commerce": { "type": "boolean" },
+                "commerce_description": { "type": "string", "minLength": 1 }
+              }
+            },
+            "release_notes": { "description": "What changed in this version, shown with it.", "type": "string", "minLength": 1 }
+          }
         }
       }
     }
   },
   "$defs": {
+    "https": { "type": "string", "pattern": "^https://" },
     "localized": {
       "type": "object",
       "additionalProperties": false,
