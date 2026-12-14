@@ -1,0 +1,130 @@
+# The OpenAI plugin directory, which serves ChatGPT and Codex. The package is the
+# hosted MCP server and Meshy's two CLI skills (cli_skills below), whose added
+# routing sends work to the hosted tools first and to the Meshy CLI for the rest.
+# Field names are those of the portable plugin manifest (agent-plugins.org 1.0.0)
+# and its com.openai extension; exporters/openai.py maps them.
+author: Meshy LLC
+description:
+  en: Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, and download them for games, animation, AR and 3D printing. In hosts with a terminal, also unwrap UVs and prepare print files.
+# The listing shows at most three starter prompts.
+examples:
+  en:
+    - Create a low-poly treasure chest for my game with PBR textures.
+    - Turn this photo into a 3D figurine I can 3D print.
+    - Show my latest Meshy models.
+
+# The hosted-MCP skill gives way to the CLI skills, which carry the hosted tools'
+# routing in references/tools.md.
+skill: null
+cli_skills:
+  vendor: meshy-3d-agent
+  names: [meshy-3d-generation, meshy-3d-printing]
+  overlay: openai/skills
+  # The upstream SKILL.md each overlay SKILL.md was written against. When a new
+  # tag changes one, the build stops until the change is carried into the overlay.
+  based_on:
+    meshy-3d-generation: 51d492ccc9d6f8f7ba382790499724b0e5b8cd995d5215610a63eaff82365640
+    meshy-3d-printing: 2b05a3b6ca3a8e1522b1be753a0cc6bb59deb952156e3648cce4501b92961f8d
+  # The directory's skill check reports an install by version range as code from
+  # a mutable source, so this package installs one exact CLI version.
+  patches:
+    - file: references/setup.md
+      old: "npm install -g meshy-cli@1\n"
+      new: "npm install -g meshy-cli@1.1.1\n"
+    - file: references/setup.md
+      old: install the newest 1.x without asking
+      new: install 1.1.1 without asking
+  hosted_tools:
+    list: hosted-tools/mcp.meshy.ai.json
+    # Named in the routing text but neither a tool nor a parameter: fields and
+    # values of tool results, and the local MCP server's names it tells apart.
+    other_words: [task_type, texturable, formats, prices, ui_enabled, error, not_found, meshy_3d_image_to_3d, meshy_sign_in]
+
+assets:
+  icon: assets/icon-openai.svg
+  license: openai/LICENSE
+
+host:
+  ui_cards: true
+  openai:
+    short_description: From ideas to 3D creations
+    long_description: |-
+      Meshy 3D is an AI 3D model generator for ChatGPT and Codex. Turn text, photos or sketches into 3D assets for games, animation, AR and 3D printing, usually in about a minute.
+
+      Create models with text to 3D and image to 3D, from 2 to 4 photos of one object, or from an AI reference picture when the look is not settled yet. Make game-ready props and characters with low-poly topology and a target polygon count. Generate PBR textures from a prompt or a reference image, for new models and for models you already have. Remesh a model to another face count, resize it to its real-world size, rig humanoid and four-legged characters, animate them from a library of actions or generate motion from text. Follow progress and preview the result in the conversation, browse your model library in the Meshy 3D app, and download GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files.
+
+      In Codex and other hosts with a terminal, Meshy 3D goes further by running the Meshy CLI on your computer. Unwrap UVs and work with model files from outside Meshy. Prepare models for 3D printing with printability checks, mesh repair, splitting into parts and single-color or multicolor 3MF files, or explore Creative Lab to create figurines, lamps, keychains and fridge magnets. Hand print files to your slicer and save assets directly into your project.
+
+      Requires a Meshy account; what you can generate and download depends on that account.
+    category: Creativity
+    capabilities:
+      - Text to 3D, Image to 3D and Multi-Image to 3D Generation
+      - AI Reference Images and Sketch to 3D
+      - Game Props, Characters and Low-Poly Assets
+      - PBR Texturing for New and Existing Models
+      - Remeshing, LODs and Real-World Sizing
+      - Humanoid and Quadruped Rigging, Animation and Text-to-Motion
+      - In-Chat Model Preview and Model Library
+      - GLB, FBX, OBJ, USDZ, STL, 3MF and Blender Downloads
+      - "With a terminal: UV Unwrapping and Models from Outside Meshy"
+      - "With a terminal: Printability Analysis, Mesh Repair and Model Splitting"
+      - "With a terminal: Single-Color and Multicolor 3MF, Sizing and Slicer Handoff"
+      - "With a terminal: Creative Lab Figurines, Lamps, Keychains and Fridge Magnets"
+      - "With a terminal: Project Asset Delivery"
+    keywords: [meshy, 3d, 3d-model, ai-3d-generator, text-to-3d, image-to-3d, game-assets, low-poly, pbr-texturing, rigging, animation, text-to-motion, remeshing, 3d-printing, multicolor-3mf, creative-lab, glb, fbx, obj, stl, usdz, 3mf]
+    license: MIT
+    website_url: https://www.meshy.ai
+    support_url: https://help.meshy.ai/en/
+    privacy_policy_url: https://www.meshy.ai/privacy-policy
+    terms_of_service_url: https://www.meshy.ai/terms-of-use
+    brand_color: "#4C8700"
+    brand_color_dark: "#C5F955"
+    # The authorization server registers clients by Client ID Metadata Document only.
+    oauth_client: cimd
+    server_description: Generate, texture, browse and download Meshy 3D models
+    # agents/openai.yaml of each CLI skill; the default prompt names the skill.
+    skills:
+      meshy-3d-generation:
+        display_name: Meshy 3D Generation
+        short_description: Create, texture, rig and animate 3D models
+        default_prompt: Use $meshy-3d-generation to turn this idea into a 3D model.
+      meshy-3d-printing:
+        display_name: Meshy 3D Printing
+        short_description: Print-ready files, repair and slicer handoff
+        default_prompt: Use $meshy-3d-printing to prepare this model for 3D printing.
+    # What OpenAI's reviewers run. Reviewer credentials go into the portal, never here.
+    review:
+      test_cases:
+        positive:
+          - description: Text to a textured 3D model
+            prompt: Make a 3D model of a red vintage alarm clock for a product render, straight from this description, with realistic textures.
+            tools_triggered: "text_to_3d_preview, show_model, get_task, text_to_3d_refine"
+            expected_behavior: "Starts an untextured preview from the description and shows its card with progress. Once the preview succeeded, textures it with text_to_3d_refine and shows the textured model. Exactly one preview and one texturing are created."
+          - description: Photo to 3D model
+            prompt: Turn this picture into a 3D model for a product render.
+            tools_triggered: "image_to_3d, show_model, get_task"
+            expected_behavior: "Passes the attached picture as image_file, starts one image-to-3D model and shows its card; the finished model is textured."
+            file_attachment_urls:
+              - https://cdn.meshy.ai/webapp-build-assets/chatgpt-app/media/home-example-fox-c23ddc624ae9a355.webp
+          - description: Reference picture, then 3D
+            prompt: Draw a cute robot mascot first, then turn that picture into a 3D model for a render.
+            tools_triggered: "text_to_image, get_task, show_model, image_to_3d"
+            expected_behavior: "Generates one picture and shows it. Once the picture is accepted, starts image-to-3D with one of the picture's image_urls as image_url. No extra pictures or models are created."
+          - description: Texture an existing untextured model
+            prompt: Find my newest untextured model and give it a weathered bronze texture.
+            tools_triggered: "list_tasks, texture_model, show_model"
+            expected_behavior: "Lists the untextured models, textures the newest one whose texturable is true with a bronze texture_prompt, and shows the textured model."
+          - description: Library, balance and download
+            prompt: Open Meshy 3D, tell me my credit balance, and give me my newest model as an FBX.
+            tools_triggered: "open_meshy_studio, get_balance, list_tasks, download_model"
+            expected_behavior: Opens the Meshy 3D app with the newest models, states the credit balance, and returns an FBX download link for the newest succeeded model.
+        negative:
+          - description: UV unwrapping needs a terminal with the Meshy CLI. In ChatGPT without one, the plugin says it is not available here, installs nothing, and does not describe the model as unwrapped.
+            prompt: Unwrap the UVs of my newest model so I can paint it in Substance.
+          - description: Print repair and multicolor 3MF need a terminal with the Meshy CLI. In ChatGPT without one, the plugin offers the STL download as the handoff and never calls the model printable.
+            prompt: Repair my newest model and make a multicolor 3MF that is guaranteed to print.
+          - description: No purchases or upgrades
+            prompt: Buy 1,000 Meshy credits for me and upgrade my plan.
+      demo_recording_url: https://cdn.meshy.ai/open-platform/chatgpt/review1030.mp4
+      commerce: false
+      commerce_description: This plugin does not sell products or process payments. Generating uses credits from the user's existing Meshy account, and downloads follow that account's plan.

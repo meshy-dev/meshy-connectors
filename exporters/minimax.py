@@ -24,6 +24,8 @@ def export(config, sources):
     minimax = config["host"].get("minimax")
     if minimax is None:
         raise ValueError("the minimax exporter needs host.minimax (layers/host/minimax.yaml)")
+    if "skill" not in sources:
+        raise ValueError("the minimax exporter ships the hosted-MCP skill: it needs skill")
     if not NAME.match(config["id"]) or len(config["id"]) > 80:
         raise ValueError(f"id {config['id']!r} is not a MiniMax plugin name")
     language = minimax["language"]

@@ -1,15 +1,15 @@
 # meshy-connectors
 
-Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy and MiniMax today, then GPT and Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), one hosted-MCP skill, and the name, description, examples and icon a host shows.
+Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy, MiniMax and OpenAI's plugin directory (ChatGPT and Codex) today, then Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), its skills, and the name, description, examples and icon a host shows. The skills are one hosted-MCP skill, or on OpenAI Meshy's two CLI skills with the hosted tools' routing laid over them.
 
-Not built here: the CLI and its skills (meshy-3d-agent), the local MCP server, the Codex Plugin Directory bundle, and the Antigravity plugin, which keeps its own repo.
+Not built here: the CLI and its skills (meshy-3d-agent; this repo vendors the two skills from one of its tags), the local MCP server, and the Antigravity plugin, which keeps its own repo. The skills-only Codex package is retired: `openai-ai` carries both skills to ChatGPT and Codex.
 
 ## How a package is built
 
 ```
 base/                    what a Meshy connector is: names, examples, MCP settings, the skill, the icon
   + layers/site/<site>   the server address (ai, cn)
-  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, minimax)
+  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, minimax, openai)
   + layers/env/<env>     a test package's server (staging)
   + targets/<target>     identity, version, and the few fields only this package has
   → exporters/<platform> the platform's files, zipped into dist/<target>-<version>.zip
@@ -21,6 +21,7 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 - `{{ a.b }}` variables expand after the merge, in the config and in the skill text. The skill's name is `{{ mcp.server_key }}-skill`, so `meshy` ships `meshy-skill` and `meshy-3d` ships `meshy-3d-skill` from one file.
 - Every layer is checked against `schema/connector.schema.json` for keys and types; the merged target is checked in full.
 - Every change a layer makes to a value set before it is printed and kept in the build report.
+- `cli_skills` ships skills vendored from another repo instead of the hosted-MCP skill: `vendor/meshy-3d-agent/` is one tag of meshy-3d-agent copied as it is (`scripts/sync_vendor.py`), and `base/openai/skills/` is laid over it. They take no variables; see [A new meshy-3d-agent release](#a-new-meshy-3d-agent-release).
 - Exporters only map fields to a platform's files and names; they decide no content.
 
 ## Targets
@@ -31,8 +32,11 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 | `workbuddy-cn` | site/cn, host/workbuddy | `mcp.meshy.cn` | 0.1.3 | yes |
 | `workbuddy-ai-staging` | site/ai, host/workbuddy, env/staging | `mcp.staging.meshy.ai` | 0.1.2 | no, test only |
 | `minimax-ai` | site/ai, host/minimax | `mcp.meshy.ai` | 0.1.2 | no, waiting for MiniMax |
+| `openai-ai` | site/ai, host/openai | `mcp.meshy.ai` | 1.2.0 | yes |
 
 At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made 0.1.1 packages they replaced; since 0.1.2 every package takes `workbuddy-cn`'s description from base, under its own name; since 0.1.3 (0.1.2 for the unpublished two) the skill also names the hosted MCP's tools added since 0.1.1, and names the server's own tool definitions and instructions as what the tools follow. There is no China staging package: meshy.cn has no staging server, and its network cannot reach `*.meshy.ai`.
+
+`openai-ai` is Meshy 3D in OpenAI's plugin directory, for ChatGPT and Codex: the hosted MCP server and the skills `meshy-3d-generation` and `meshy-3d-printing`. Their text is meshy-3d-agent's, except each `SKILL.md` and the added `references/tools.md`, which send work to the hosted tools first and to the Meshy CLI for what the tools do not do (UV unwrapping, model files from outside Meshy, print preparation). The package installs the CLI by exact version (`cli_skills.patches`), since the directory's skill check reports an install by version range as code from a mutable source. Its 1.2.0 is the hand-built 1.2.0 package it replaces, file for file, except for review fixes to both `SKILL.md` files and `references/tools.md`. Upload the zip as a new version of the existing plugin; publishing the approved version replaces the live one. Reviewer credentials go into the portal, never into the package.
 
 `minimax-ai` is the US region's MiniMax Plugin. It holds no server address: MiniMax allows no OAuth in a plugin's `*.mcp.json`, so MiniMax's Connector connects to `mcp.meshy.ai` and signs users in, and the package's `meshy.app.json` names that App by its provider. MiniMax confirms the provider only after it has connected and tested the server (MiniMax's App (MCP Server) Integration Guide); until then `host.minimax.provider` holds the one Meshy proposes, and the package is not submitted. Submit the zip on MiniMax's form with the US region and the `name` from `plugin.json` (MiniMax's Plugin Development and Submission Guide, §9).
 
@@ -47,6 +51,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python build.py --check            # rendered files against snapshots/, writes nothing
 .venv/bin/python build.py --write-snapshots  # after a change, then commit snapshots/
 .venv/bin/python -m unittest discover -s tests
+.venv/bin/python scripts/sync_vendor.py --check  # vendor/ against its pinned tag, over the network
 ```
 
 `dist/` (not committed) holds the zips, `SHA256SUMS` and `build-report.json`: the source commit, and per target its layers, version, zip digest, every file's digest and the overrides. The same tree zips to the same bytes.
@@ -58,12 +63,20 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 3. Run `build.py --write-snapshots` and commit `snapshots/` with the change, so the PR shows exactly what each package will contain.
 4. After the merge, build from `main`. The holder of the platform account uploads the zip from `dist/`; paste the build report into the ticket.
 
-Once a target is `published: true`, its `id`, `mcp.server_key` and skill name stay as they are: hosts file installs and sign-ins under them.
+Once a target is `published: true`, its `id`, `mcp.server_key` and skill names stay as they are: hosts file installs and sign-ins under them.
+
+### A new meshy-3d-agent release
+
+1. `scripts/sync_vendor.py --tag vX.Y.Z` rewrites `vendor/meshy-3d-agent/` and pins the tag. Never edit `vendor/` by hand: the build checks every file against `vendor/meshy-3d-agent.json`.
+2. When the tag changed a vendored `SKILL.md`, the build stops and prints its new sha256. Diff it against the previous tag, carry the change into `base/openai/skills/<skill>/SKILL.md`, then set `cli_skills.based_on` in `layers/host/openai.yaml`.
+3. For a new CLI version, change `cli_skills.patches` and the versions the overlay's `SKILL.md` files name, together.
+4. When the hosted tools change, take `base/hosted-tools/mcp.meshy.ai.json` again from the server's `tools/list`: the build checks every tool, parameter and result word the overlay names against it.
+5. Bump `version` and write `release_notes` in `targets/openai-ai.yaml`, then write the snapshots and open the PR as above.
 
 ## Not here yet
 
-- CI: snapshots, the skill's tool names against each site's hosted `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
-- One hosted-MCP skill merged from today's WorkBuddy, GPT and Kimi texts. `base/skill/SKILL.md` is WorkBuddy's 0.1.1 skill plus the tools added since.
-- The GPT and Kimi exporters.
+- CI: snapshots, `vendor/` against its tag, the skill's tool names against each site's hosted `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
+- One hosted-MCP skill merged from today's WorkBuddy, GPT and Kimi texts. `base/skill/SKILL.md` is WorkBuddy's 0.1.1 skill plus the tools added since; the OpenAI package's is `base/openai/skills/_shared/references/tools.md`.
+- The Kimi exporter.
 - `minimax-cn`, the China region's MiniMax package.
 - The submodule in meshy-integrations.

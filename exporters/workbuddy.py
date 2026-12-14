@@ -16,6 +16,8 @@ def export(config, sources):
     workbuddy = config["host"].get("workbuddy")
     if workbuddy is None:
         raise ValueError("the workbuddy exporter needs host.workbuddy (layers/host/workbuddy.yaml)")
+    if "skill" not in sources:
+        raise ValueError("the workbuddy exporter ships the hosted-MCP skill: it needs skill")
 
     meta = {
         "name": config["display_name"]["en"],

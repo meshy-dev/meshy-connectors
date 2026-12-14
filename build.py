@@ -9,7 +9,8 @@ usage:
 A target is base/connector.yaml, then its layers in site, host, env order, then
 the target file itself. Objects merge key by key, arrays replace, and null
 deletes a key. Setting a key to the value it already has is an error. Variables
-({{ a.b }}) expand after the merge, in the config and in the skill text.
+({{ a.b }}) expand after the merge, in the config and in the skill text. The
+CLI skills (cli_skills) are vendored text with an overlay and take no variables.
 """
 
 import argparse
@@ -27,6 +28,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
+import cli_skills
 from exporters import EXPORTERS
 
 ROOT = Path(__file__).resolve().parent
@@ -86,9 +88,17 @@ def _layer_schema(schema):
 PARTIAL_SCHEMA = _layer_schema(SCHEMA)
 
 
+def _without_nulls(data):
+    # A null in a layer deletes the key (merge checks that something set it), so
+    # a layer is held to the schema without them.
+    if isinstance(data, dict):
+        return {k: _without_nulls(v) for k, v in data.items() if v is not None}
+    return data
+
+
 def validate(data, source, partial):
     validator = jsonschema.Draft202012Validator(PARTIAL_SCHEMA if partial else SCHEMA)
-    errors = sorted(validator.iter_errors(data), key=lambda e: list(e.path))
+    errors = sorted(validator.iter_errors(_without_nulls(data) if partial else data), key=lambda e: list(e.path))
     if errors:
         lines = [f"  {'.'.join(map(str, e.path)) or '(top)'}: {e.message}" for e in errors]
         raise BuildError(f"{source} does not match schema/connector.schema.json:\n" + "\n".join(lines))
@@ -187,10 +197,13 @@ def render(name):
     config = expand(config, config)
     validate(config, f"{name} after merging", partial=False)
 
-    sources = {
-        "skill": expand_text(read_base(config["skill"]["source"]).decode(), config),
-        "icon": read_base(config["assets"]["icon"]),
-    }
+    sources = {"icon": read_base(config["assets"]["icon"])}
+    if "skill" in config:
+        sources["skill"] = expand_text(read_base(config["skill"]["source"]).decode(), config)
+    if "license" in config["assets"]:
+        sources["license"] = read_base(config["assets"]["license"])
+    if "cli_skills" in config:
+        sources["cli_skills"] = cli_skills.assemble(config["cli_skills"])
     files = EXPORTERS[exporter](config, sources)
     return Rendered(name, exporter, layers, config, files, overrides)
 

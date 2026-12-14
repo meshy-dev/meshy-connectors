@@ -1,0 +1,27 @@
+{
+  "repo": "meshy-dev/meshy-3d-agent",
+  "tag": "v1.1.0",
+  "commit": "d0aaf519278059e63c2c2e8fbe4fd4dc5b7f06b1",
+  "paths": [
+    "skills/meshy-3d-generation",
+    "skills/meshy-3d-printing"
+  ],
+  "files": {
+    "skills/meshy-3d-generation/SKILL.md": "51d492ccc9d6f8f7ba382790499724b0e5b8cd995d5215610a63eaff82365640",
+    "skills/meshy-3d-generation/references/animation.md": "f947ece534691e078b4be0dc396663f44df85dd3430714fc0b6701077c1729cb",
+    "skills/meshy-3d-generation/references/delivery.md": "b32bafbe6353ad0e6a0c865f09f72acf6e4edb2712acba28b9667e71b2fe1282",
+    "skills/meshy-3d-generation/references/hosts/deepseek-harness.md": "41ff4fcc681d7e6a123fafb92cf1c0dae5058011681392670081af503b76d716",
+    "skills/meshy-3d-generation/references/pipelines.md": "f8f079768a80da07cdddb9cf0742ecfeef7a929d9221bba7bcac47807438b9cb",
+    "skills/meshy-3d-generation/references/setup.md": "566c6fd6a1c254d6a7600596f5255a75815113591e79a1027dd766bcab9d51f3",
+    "skills/meshy-3d-generation/references/troubleshooting.md": "cbc5cb1f127a063d2c80036e5b8c2546e1bd036fcaf19ac2a7c6ef24edfe0306",
+    "skills/meshy-3d-generation/references/visual-hosts.md": "90438fda2b2050491e645009e0569f96a7317c87f0396d4136c0a73add8d6563",
+    "skills/meshy-3d-printing/SKILL.md": "2b05a3b6ca3a8e1522b1be753a0cc6bb59deb952156e3648cce4501b92961f8d",
+    "skills/meshy-3d-printing/references/creative-lab.md": "83509f5ff516523c173ffeed125e2d35bd61882c162c1fd3686c595c981ae89e",
+    "skills/meshy-3d-printing/references/delivery.md": "b32bafbe6353ad0e6a0c865f09f72acf6e4edb2712acba28b9667e71b2fe1282",
+    "skills/meshy-3d-printing/references/hosts/deepseek-harness.md": "41ff4fcc681d7e6a123fafb92cf1c0dae5058011681392670081af503b76d716",
+    "skills/meshy-3d-printing/references/printing.md": "52c4364cdbc9ec8af8aff6422997e8cb74de7d71fee05ea46c2eec4f4c14cfa5",
+    "skills/meshy-3d-printing/references/setup.md": "566c6fd6a1c254d6a7600596f5255a75815113591e79a1027dd766bcab9d51f3",
+    "skills/meshy-3d-printing/references/troubleshooting.md": "cbc5cb1f127a063d2c80036e5b8c2546e1bd036fcaf19ac2a7c6ef24edfe0306",
+    "skills/meshy-3d-printing/references/visual-hosts.md": "90438fda2b2050491e645009e0569f96a7317c87f0396d4136c0a73add8d6563"
+  }
+}
