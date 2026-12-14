@@ -30,9 +30,11 @@ the CLI is for what they do not do.** See which this session has before anything
 tools lack is a CLI step: set the CLI up as *CLI: first use and authorization* says, installing
 it when it is missing, before telling the user that anything is unavailable.
 
-The CLI counts as not working only after that was tried: the install was refused and the
+The CLI counts as not working only after that was tried: npm could not install it and the
 temporary package failed too, or the terminal cannot reach Meshy (a sandbox without network
-access, for one). Then say which of these happened, and that the step is not available in this
+access, for one). When the user, the host or the machine's policy declines the install, stop
+there and do not run the CLI another way, the temporary package included
+([Setup](references/setup.md)). In each case say which of these happened, and that the step is not available in this
 environment.
 
 Choose the path when you plan the job, and say in the plan which it is:

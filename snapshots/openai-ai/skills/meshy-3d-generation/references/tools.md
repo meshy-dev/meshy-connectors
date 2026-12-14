@@ -118,8 +118,9 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
   counts toward the monthly allowance on plans that have one.
 - A download link expires. With a terminal, save the file from the link to the path the user
   named (`curl -fL -o PATH URL`, with the file name the result gives) and report where it is;
-  without one, give the link. Thumbnail and picture links expire too; `get_task` signs fresh
-  ones.
+  without one, give the link. `curl -o` replaces a file already at PATH: when one is there, ask
+  before replacing it, or save under a new name. Thumbnail and picture links expire too;
+  `get_task` signs fresh ones.
 - Report each requirement with how you know it holds. A size is the one `resize_model` set, not
   a measurement; when the CLI is already set up for this job, `meshy inspect model` measures the
   saved file for free.
@@ -140,10 +141,17 @@ parts for one, accept a Meshy task only and refuse a model file.
    meshy tasks get TASK_ID --format json
    ```
 
-   A task that is found means the same account: continue. `not_found` (exit 5) means the CLI is
-   signed in somewhere else: ask the user to sign the CLI in to the account this host is
-   connected to, as `meshy-cli/references/auth.md` says. Do not continue on another account's
-   credits, and do not generate the model again there.
+   A task that is found means the same account: continue. `not_found` (exit 5) has two causes,
+   so read the task with `get_task` too:
+
+   - The tools still find it: the CLI is signed in somewhere else. Ask the user to sign the CLI
+     in to the account this host is connected to, as `meshy-cli/references/auth.md` says. Do
+     not continue on another account's credits, and do not generate the model again there.
+   - The tools do not find it either: the task has expired (Meshy keeps a task for 3 days,
+     longer on Enterprise accounts), and no account can take it by ID. Say so, and offer to
+     continue from the model file you saved, if the step takes one (`--model-url`), on the
+     account the CLI is signed in to; without one, say that the model has to be generated
+     again and what that costs.
 2. **Pass a task the step accepts.** The CLI reference for the step says which tasks it takes;
    read it before you choose. Some steps want the generation task, not a later texture result,
    and some refuse smart topology models.
