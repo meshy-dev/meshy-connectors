@@ -127,7 +127,7 @@
         "commerce_description": "This plugin does not sell products or process payments. Generating uses credits from the user's existing Meshy account, and downloads follow that account's plan."
       },
       "publication": {
-        "release_notes": "Corrects two instructions in the skills. When a step on the Meshy CLI needs the file of a model made with Meshy's hosted tools, such as counting faces before UV unwrapping, the skills now take it from the hosted download; the CLI cannot download such a model. When the Meshy CLI cannot be set up, the print skill continues with the hosted tools only where the host lists them, and stops otherwise. No change to the MCP server."
+        "release_notes": "Corrects two instructions in the skills. When a step on the Meshy CLI needs the file of a model made with Meshy's hosted tools, such as counting faces before UV unwrapping, the skills now take it from the hosted download; the CLI cannot download such a model. When the Meshy CLI cannot be set up, the print skill continues with the hosted tools only where the host lists them, and stops otherwise. The package's license now names Meshy LLC as the copyright holder. No change to the MCP server."
       }
     }
   }
