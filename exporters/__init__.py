@@ -1,4 +1,5 @@
-"""One module per platform. Each exports `export(config, sources) -> {path: bytes}`.
+"""One module per platform. Each exports `export(config, sources) -> {path: bytes}`,
+or one such function per kind of listing where a platform has two.
 
 `config` is the merged, schema-checked connector; `sources` holds the files it
 names, read from base/: `icon` as bytes, `skill` as text with its variables
@@ -8,6 +9,12 @@ them. An exporter only maps fields to the platform's files and names; it never
 decides content.
 """
 
-from . import minimax, openai, workbuddy
+from . import claude, minimax, openai, workbuddy
 
-EXPORTERS = {"minimax": minimax.export, "openai": openai.export, "workbuddy": workbuddy.export}
+EXPORTERS = {
+    "claude-connector": claude.export_connector,
+    "claude-plugin": claude.export_plugin,
+    "minimax": minimax.export,
+    "openai": openai.export,
+    "workbuddy": workbuddy.export,
+}

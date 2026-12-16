@@ -1,0 +1,24 @@
+{
+  "name": "meshy-3d-agent",
+  "displayName": "Meshy",
+  "version": "1.2.0",
+  "description": "Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, and download them for games, animation, AR and 3D printing. With a terminal, also unwrap UVs and prepare print files.",
+  "author": {
+    "name": "Meshy",
+    "url": "https://github.com/meshy-dev"
+  },
+  "homepage": "https://www.meshy.ai",
+  "repository": "https://github.com/meshy-dev/meshy-3d-agent",
+  "license": "MIT",
+  "keywords": [
+    "meshy",
+    "3d-generation",
+    "text-to-3d",
+    "image-to-3d",
+    "3d-printing",
+    "rigging",
+    "animation"
+  ],
+  "privacyPolicyUrl": "https://www.meshy.ai/privacy-policy",
+  "icon": "./assets/icon.png"
+}

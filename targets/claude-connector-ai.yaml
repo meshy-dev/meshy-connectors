@@ -1,0 +1,12 @@
+exporter: claude-connector
+layers: [site/ai, host/claude]
+
+# mcp.meshy.ai as an MCP connector in Claude's directory. Nothing is uploaded:
+# the package is the sheet of values the submitter enters in the developer
+# portal, and the icon. id is the listing's URL slug, permanent once published;
+# version counts revisions of the sheet, since a connector listing has none.
+id: meshy
+version: 1.0.0
+published: false
+mcp:
+  server_key: meshy

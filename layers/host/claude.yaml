@@ -1,0 +1,87 @@
+# Claude's directory, which serves claude.ai, Claude Desktop, Cowork and Claude
+# Code. A product with its own remote MCP server makes two submissions there
+# (claude.com/docs/directory/publish): the server as an MCP connector, and a
+# plugin bundle whose skills teach Claude to use it. One target each:
+# claude-connector-ai renders what the submitter enters in the developer
+# portal, claude-plugin-ai the plugin's files. Step names, field names and
+# limits are the portal's as that guide describes them, 2026-12;
+# exporters/claude.py maps them.
+display_name:
+  en: Meshy
+# The connector's one-liner (at most 200 characters).
+description:
+  en: Create 3D models from text or images, texture, remesh, resize, rig and animate them, and download them for games, AR and 3D printing.
+# The directory's policy asks for at least three working example prompts.
+examples:
+  en:
+    - Make a low-poly treasure chest for my game and give me a GLB download link.
+    - Turn this product photo into a textured 3D model and resize it to 30 cm tall.
+    - Rig my knight character and add a walking animation.
+    - How many credits do I have left, and how much does a text-to-3D model cost?
+
+# Neither listing ships the hosted-MCP skill: the connector is the server alone,
+# and the plugin carries the CLI skills (cli_skills, in its target).
+skill: null
+
+# The plugin's icon is a square PNG or JPEG, 512 to 2048 pixels a side; the
+# connector's guide names no format, and takes the same file.
+assets:
+  icon: assets/icon.png
+
+host:
+  # The server sends Claude no card tools (show_model, open_meshy_studio).
+  ui_cards: false
+  claude:
+    company:
+      name: Meshy LLC
+      website_url: https://www.meshy.ai
+    documentation_url: https://docs.meshy.ai/en/api/remote-mcp
+    privacy_policy_url: https://www.meshy.ai/privacy-policy
+    support_contact: support@meshy.ai
+    connector:
+      # At most 2,000 characters.
+      description: |-
+        Meshy turns text and pictures into production-ready 3D models. With this connector Claude can:
+        - generate a 3D model from a text prompt (an untextured preview, then a textured refine) or from one to four images;
+        - retexture, remesh or resize a model you made with Meshy;
+        - check whether a character can be rigged, rig it, and add animations from a library or a motion described in text;
+        - list your models and download them as GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files;
+        - check your credit balance, your plan and what each generation costs before spending.
+
+        Text to image and image to image make the reference pictures that the 3D tools take as input, and image to relief turns a photo into a relief model to print, engrave or cut.
+
+        Sign in with your Meshy account. Generations spend credits from the same balance as the Meshy web app, and the models appear in your Meshy workspace. Every prompt and input image goes through Meshy's content moderation before generation.
+      # One to five. The guide lists no category names: these say which of the
+      # portal's own categories to pick.
+      categories: [Design, Creative and media]
+      use_cases:
+        - Generate a 3D model from a description or from one to four pictures
+        - Texture, remesh and resize models for games, AR and 3D printing
+        - Rig characters and animate them
+        - Find the user's models and download them as GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files
+        - Check the credit balance and what a generation costs before spending
+      requirements: A Meshy account. What it can generate and download depends on that account's plan and credits.
+      access: read-write
+      auth:
+        # The server answers every request without a token with 401.
+        requirement: always
+        # The authorization server takes Claude's client ID metadata document,
+        # so Anthropic holds no client ID or secret for Meshy.
+        oauth_client: cimd
+      data:
+        api: own
+        personal_health_data: false
+        sponsored_content: false
+      # What the portal's Tools step should show once it has read the server,
+      # and what the submitter runs before confirming Test & launch.
+      tools:
+        read_only: [get_account, get_balance, get_task, list_animations, list_tasks]
+        write: [animate_model, check_rigging, create_upload, download_model, image_to_3d, image_to_image,
+                image_to_relief, multi_image_to_3d, remesh_model, resize_model, rig_model, text_to_3d_preview,
+                text_to_3d_refine, text_to_image, text_to_motion, texture_model]
+    plugin:
+      author_url: https://github.com/meshy-dev
+      homepage: https://www.meshy.ai
+      repository: https://github.com/meshy-dev/meshy-3d-agent
+      license: MIT
+      keywords: [meshy, 3d-generation, text-to-3d, image-to-3d, 3d-printing, rigging, animation]

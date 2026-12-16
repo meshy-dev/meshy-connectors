@@ -160,6 +160,99 @@
             }
           }
         },
+        "claude": {
+          "description": "Claude's directory: what the connector's submission sheet and the plugin's manifest read.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["company", "documentation_url", "privacy_policy_url", "support_contact", "connector", "plugin"],
+          "properties": {
+            "company": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "website_url"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "website_url": { "$ref": "#/$defs/https" }
+              }
+            },
+            "documentation_url": { "$ref": "#/$defs/https" },
+            "privacy_policy_url": { "$ref": "#/$defs/https" },
+            "support_contact": { "description": "An address or a page.", "type": "string", "minLength": 1 },
+            "connector": {
+              "description": "The MCP connector listing: the portal's fields that base/ does not hold.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "categories", "use_cases", "requirements", "access", "auth", "data", "tools"],
+              "properties": {
+                "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                "categories": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "use_cases": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+                "requirements": {
+                  "description": "What a user needs before connecting: an account, a plan.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "access": { "enum": ["read-only", "write-only", "read-write"] },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["requirement", "oauth_client"],
+                  "properties": {
+                    "requirement": {
+                      "description": "always, or on-demand when the server asks for a sign-in only on some calls.",
+                      "enum": ["always", "on-demand"]
+                    },
+                    "oauth_client": {
+                      "description": "How Claude registers as an OAuth client: cimd, by Client ID Metadata Document.",
+                      "enum": ["cimd"]
+                    }
+                  }
+                },
+                "data": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["api", "personal_health_data", "sponsored_content"],
+                  "properties": {
+                    "api": {
+                      "description": "Whose API the server calls: the submitter's own, a partner's, a third party's.",
+                      "enum": ["own", "partner", "third-party"]
+                    },
+                    "personal_health_data": { "type": "boolean" },
+                    "sponsored_content": { "type": "boolean" }
+                  }
+                },
+                "tools": {
+                  "description": "The tools the server gives Claude, as the portal groups them.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["read_only", "write"],
+                  "properties": {
+                    "read_only": { "$ref": "#/$defs/tool_names" },
+                    "write": { "$ref": "#/$defs/tool_names" }
+                  }
+                }
+              }
+            },
+            "plugin": {
+              "description": "The plugin bundle: the fields of .claude-plugin/plugin.json that base/ does not hold.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["author_url", "homepage", "repository", "license", "keywords"],
+              "properties": {
+                "author_url": { "$ref": "#/$defs/https" },
+                "homepage": { "$ref": "#/$defs/https" },
+                "repository": { "description": "The public repository the directory reads the plugin from.", "$ref": "#/$defs/https" },
+                "license": { "description": "The license's SPDX identifier.", "type": "string", "minLength": 1 },
+                "keywords": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } }
+              }
+            }
+          }
+        },
         "openai": {
           "description": "OpenAI's plugin directory (ChatGPT and Codex): the manifest fields only it reads.",
           "type": "object",
@@ -264,6 +357,10 @@
   },
   "$defs": {
     "https": { "type": "string", "pattern": "^https://" },
+    "tool_names": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+    },
     "localized": {
       "type": "object",
       "additionalProperties": false,

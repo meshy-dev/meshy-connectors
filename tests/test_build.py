@@ -123,6 +123,27 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("workbuddy-ai").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("minimax-ai").files)
 
+    def test_the_claude_connector_names_the_tools_the_server_gives_claude(self):
+        # The hosted list holds every tool; the card tools go only to hosts that show Meshy's cards.
+        hosted = set(json.loads((build.BASE / "hosted-tools" / "mcp.meshy.ai.json").read_text())["tools"])
+        cards = {"app_image_to_3d", "app_image_to_image", "open_meshy_studio", "show_model"}
+        tools = build.render("claude-connector-ai").config["host"]["claude"]["connector"]["tools"]
+        self.assertEqual(set(tools["read_only"]) | set(tools["write"]), hosted - cards)
+
+    def test_the_claude_plugin_ships_the_skills_the_openai_package_ships(self):
+        claude, openai = build.render("claude-plugin-ai"), build.render("openai-ai")
+        self.assertEqual(claude.config["cli_skills"], openai.config["cli_skills"])
+        added = ("/agents/openai.yaml", "/assets/meshy-composer-icon.svg")
+        self.assertEqual({p: d for p, d in claude.files.items() if p.startswith("skills/")},
+                         {p: d for p, d in openai.files.items() if p.startswith("skills/") and not p.endswith(added)})
+
+    def test_both_claude_listings_name_one_server(self):
+        sheet = build.render("claude-connector-ai").files["submission.md"].decode()
+        servers = json.loads(build.render("claude-plugin-ai").files[".mcp.json"])
+        url = servers["mcpServers"]["meshy"]["url"]
+        self.assertEqual(url, "https://mcp.meshy.ai/mcp")
+        self.assertIn(f"- Server URL: `{url}`", sheet)
+
 
 class WorkBuddyExporterTest(unittest.TestCase):
     # Every shipped target has the same zh and en names, and an id equal to its
@@ -320,6 +341,135 @@ class OpenAIExporterTest(unittest.TestCase):
         for message, (config, sources) in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config, sources)
+
+
+class ClaudeExporterTest(unittest.TestCase):
+    # Every value differs from every other, so a field taken from the wrong one shows.
+    CLAUDE = {
+        "company": {"name": "Company", "website_url": "https://company.example"},
+        "documentation_url": "https://docs.example", "privacy_policy_url": "https://privacy.example",
+        "support_contact": "help@support.example",
+        "connector": {
+            "description": "Long line one.\n\nLong line two.", "categories": ["Category A", "Category B"],
+            "use_cases": ["Case one", "Case two"], "requirements": "An account.", "access": "read-write",
+            "auth": {"requirement": "always", "oauth_client": "cimd"},
+            "data": {"api": "own", "personal_health_data": False, "sponsored_content": True},
+            "tools": {"read_only": ["get_thing"], "write": ["make_thing", "drop_thing"]}},
+        "plugin": {"author_url": "https://author.example", "homepage": "https://home.example",
+                   "repository": "https://repo.example", "license": "MIT", "keywords": ["keyword"]},
+    }
+    CONFIG = {
+        "id": "meshy-x", "version": "1.2.3", "published": False, "author": "Author",
+        "display_name": {"zh": "名字", "en": "Name"},
+        "description": {"zh": "描述", "en": "One line."},
+        "examples": {"zh": ["例子"], "en": ["Prompt one", "Prompt two", "Prompt three"]},
+        "mcp": {"url": "https://mcp.example/mcp", "transport": "streamable-http", "auth": "oauth",
+                "timeout_ms": 1500, "server_key": "meshy-key"},
+        "assets": {"icon": "assets/icon.png"},
+        "host": {"ui_cards": False, "claude": CLAUDE},
+    }
+    SOURCES = {"icon": b"png", "cli_skills": {"skill-a": {"SKILL.md": b"skill", "references/x.md": b"x"}}}
+
+    def with_connector(self, **changes):
+        claude = dict(self.CLAUDE, connector=dict(self.CLAUDE["connector"], **changes))
+        return dict(self.CONFIG, host={"ui_cards": False, "claude": claude})
+
+    def test_the_sheet_holds_every_portal_field(self):
+        from exporters import claude
+        files = claude.export_connector(self.CONFIG, self.SOURCES)
+        self.assertEqual(sorted(files), ["icon.png", "submission.md"])
+        self.assertEqual(files["icon.png"], b"png")
+        sheet = files["submission.md"].decode()
+        for line in (
+            "Built from `meshy-x` 1.2.3.",
+            "- Server URL: `https://mcp.example/mcp`",
+            "It should show these 3:",
+            "- Read (1): `get_thing`",
+            "- Write (2): `make_thing`, `drop_thing`",
+            "- Server name: `Name`",
+            "- URL slug: `meshy-x` (permanent once published)",
+            "  ```text\n  One line.\n  ```",
+            "  ```text\n  Long line one.\n\n  Long line two.\n  ```",
+            "- Categories: Category A, Category B (pick the portal's closest)",
+            "- Documentation URL: https://docs.example",
+            "- Privacy policy URL: https://privacy.example",
+            "- Support contact: help@support.example",
+            "- Icon: `icon.png`, beside this file",
+            "  - Case one\n  - Case two",
+            "- What users need before connecting: An account.",
+            "- Reads or writes: Reads and writes data",
+            "- Company name: Company",
+            "- Website: https://company.example",
+            "- Authentication requirement: Always required",
+            "- Authentication method: OAuth sign-in",
+            "- OAuth client: none to enter.",
+            "- The underlying API is: Your own",
+            "- Handles personal health data: No",
+            "- Handles sponsored content: Yes",
+            "1. Prompt one\n2. Prompt two\n3. Prompt three",
+        ):
+            with self.subTest(line):
+                self.assertIn(line, sheet)
+        steps = [line for line in sheet.split("\n") if line.startswith("## ")]
+        self.assertEqual(steps, ["## 1. Connection", "## 2. Tools", "## 3. Listing", "## 4. Use cases", "## 5. Company",
+                                 "## 6. Authentication", "## 7. Data handling", "## 8. Test & launch",
+                                 "## 9. Compliance", "## 10. Review and submit", "## Example prompts"])
+
+    def test_the_sheet_follows_the_choices(self):
+        from exporters import claude
+        config = self.with_connector(access="read-only", auth={"requirement": "on-demand", "oauth_client": "cimd"},
+                                     data={"api": "partner", "personal_health_data": True, "sponsored_content": False})
+        sheet = claude.export_connector(config, self.SOURCES)["submission.md"].decode()
+        for line in ("- Reads or writes: Reads data", "- Authentication requirement: Required when the server asks",
+                     "- The underlying API is: Proxied from a partner with permission",
+                     "- Handles personal health data: Yes", "- Handles sponsored content: No"):
+            with self.subTest(line):
+                self.assertIn(line, sheet)
+
+    def test_the_connector_refusals(self):
+        from exporters import claude
+        tools = self.CLAUDE["connector"]["tools"]
+        cases = {
+            "needs host.claude": dict(self.CONFIG, host={"ui_cards": False}),
+            "display_name.en is over 100": dict(self.CONFIG, display_name={"zh": "名", "en": "N" * 101}),
+            "201 characters, over 200": dict(self.CONFIG, description={"zh": "描", "en": "d" * 201}),
+            "2001 characters, over 2000": self.with_connector(description="d" * 2001),
+            "at least 3 different prompts": dict(self.CONFIG, examples={"zh": ["例"], "en": ["a", "b", "b"]}),
+            "names a tool twice": self.with_connector(tools=dict(tools, write=["get_thing"])),
+            "tool names over 64 characters: " + "t" * 65: self.with_connector(tools=dict(tools, write=["t" * 65])),
+        }
+        for message, config in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                claude.export_connector(config, self.SOURCES)
+
+    def test_the_plugin_files_land_where_claude_reads_them(self):
+        from exporters import claude
+        files = claude.export_plugin(self.CONFIG, self.SOURCES)
+        self.assertEqual(json.loads(files[".claude-plugin/plugin.json"]), {
+            "name": "meshy-x", "displayName": "Name", "version": "1.2.3", "description": "One line.",
+            "author": {"name": "Author", "url": "https://author.example"}, "homepage": "https://home.example",
+            "repository": "https://repo.example", "license": "MIT", "keywords": ["keyword"],
+            "privacyPolicyUrl": "https://privacy.example", "icon": "./assets/icon.png"})
+        self.assertEqual(json.loads(files[".mcp.json"]),
+                         {"mcpServers": {"meshy-key": {"type": "http", "url": "https://mcp.example/mcp"}}})
+        self.assertEqual(sorted(files), [".claude-plugin/plugin.json", ".mcp.json", "assets/icon.png",
+                                         "skills/skill-a/SKILL.md", "skills/skill-a/references/x.md"])
+        self.assertEqual(files["skills/skill-a/references/x.md"], b"x")
+        self.assertEqual(files["assets/icon.png"], b"png")
+
+    def test_the_plugin_refusals(self):
+        from exporters import claude
+        cases = {
+            "needs host.claude": (dict(self.CONFIG, host={"ui_cards": False}), None),
+            "needs cli_skills": (None, {"icon": b""}),
+            "'Meshy' is not a Claude plugin name": (dict(self.CONFIG, id="Meshy"), None),
+            "'mcp' is not a Claude plugin name": (dict(self.CONFIG, id="mcp"), None),
+            "is not a Claude plugin name": (dict(self.CONFIG, id="m" * 65), None),
+            "a PNG or JPEG image, not assets/icon.svg": (dict(self.CONFIG, assets={"icon": "assets/icon.svg"}), None),
+        }
+        for message, (config, sources) in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                claude.export_plugin(config or self.CONFIG, sources or self.SOURCES)
 
 
 class ZipTest(unittest.TestCase):

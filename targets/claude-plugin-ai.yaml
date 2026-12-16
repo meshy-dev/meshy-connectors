@@ -1,0 +1,41 @@
+exporter: claude-plugin
+layers: [site/ai, host/claude]
+
+# The Meshy plugin in Claude's directory, with the hosted MCP server added: the
+# plugin's manifest, a .mcp.json that points at the server the connector
+# listing names, and the two CLI skills with the hosted tools' routing laid over
+# them, as the OpenAI package ships them. The directory reads a plugin from its
+# public repository, meshy-3d-agent, so these files take effect once a release
+# of that repository carries them (README, "Claude's directory").
+#
+# id is the listing's plugin name, which the directory already holds; the live
+# listing serves an older release, without these files. version is the one
+# plugin.json carries, so the release that takes these files takes it too.
+id: meshy-3d-agent
+version: 1.2.0
+published: false
+description:
+  en: Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, and download them for games, animation, AR and 3D printing. With a terminal, also unwrap UVs and prepare print files.
+mcp:
+  server_key: meshy
+
+# The same vendored release, overlay and pins as layers/host/openai.yaml: keep
+# the two in step when either changes.
+cli_skills:
+  vendor: meshy-3d-agent
+  names: [meshy-3d-generation, meshy-3d-printing]
+  overlay: openai/skills
+  based_on:
+    meshy-3d-generation: 51d492ccc9d6f8f7ba382790499724b0e5b8cd995d5215610a63eaff82365640
+    meshy-3d-printing: 2b05a3b6ca3a8e1522b1be753a0cc6bb59deb952156e3648cce4501b92961f8d
+  # The directory's checklist asks for every package at an exact version.
+  patches:
+    - file: references/setup.md
+      old: "npm install -g meshy-cli@1\n"
+      new: "npm install -g meshy-cli@1.1.1\n"
+    - file: references/setup.md
+      old: install the newest 1.x without asking
+      new: install 1.1.1 without asking
+  hosted_tools:
+    list: hosted-tools/mcp.meshy.ai.json
+    other_words: [task_type, texturable, formats, prices, ui_enabled, error, not_found, meshy_3d_image_to_3d, meshy_sign_in]
