@@ -435,6 +435,7 @@ class ClaudeExporterTest(unittest.TestCase):
             "201 characters, over 200": dict(self.CONFIG, description={"zh": "描", "en": "d" * 201}),
             "2001 characters, over 2000": self.with_connector(description="d" * 2001),
             "at least 3 different prompts": dict(self.CONFIG, examples={"zh": ["例"], "en": ["a", "b", "b"]}),
+            "examples.en: the directory asks for at least 3": dict(self.CONFIG, examples={"zh": ["例"], "en": ["a", "b"]}),
             "names a tool twice": self.with_connector(tools=dict(tools, write=["get_thing"])),
             "tool names over 64 characters: " + "t" * 65: self.with_connector(tools=dict(tools, write=["t" * 65])),
         }
