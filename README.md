@@ -71,11 +71,17 @@ unzip -p dist/claude-connector-ai-1.0.0.zip submission.md   # the sheet to fill 
 The directory follows meshy-3d-agent, so nothing here changes the listing until a release of that repository carries these files:
 
 1. Build `claude-plugin-ai` from `main` and unzip it over a release branch of meshy-3d-agent. It replaces `.claude-plugin/plugin.json` and both `SKILL.md` files, patches `references/setup.md` to the exact CLI version, and adds `.mcp.json`, `assets/icon.png` and each skill's `references/tools.md`. Everything else in that repository stays as it is.
-2. Bring that repository's own checks along in the same release. Its validator holds the release version, which its other plugin manifest carries too, and holds word for word the first-use paragraph of both `SKILL.md` files and section 1 of `references/setup.md`; the package changes all of these (the version, and the install command with an exact CLI version), so the checks fail until the validator's copies say the same. Then run them, and `claude plugin validate .` at the root, which runs a subset of the directory's checks. The README needs a link to the privacy policy, or keep `privacyPolicyUrl` in `plugin.json` as built.
+2. Bring that repository's own checks along in the same release. They are written for skills that drive the CLI alone, and with the package laid over the 1.1.0 release they fail on:
+   - the release version, which its validator holds, and which its other plugin manifest and the "Current release" line of its README carry too;
+   - each `SKILL.md`: the `metadata.requires` block, the opening that reads the meshy-cli skill, and the description that leaves the CLI to meshy-cli, none of which the routed text has;
+   - the first-use paragraph of each `SKILL.md` and section 1 of `references/setup.md`, which the validator holds word for word and the package writes with an exact CLI version;
+   - the words its contract tests look for in the generation skill's description.
+
+   For each, either the check or the skill text changes; that is the release's decision, not this package's. Then run all of that repository's checks, and `claude plugin validate .` at the root, which runs a subset of the directory's checks. The README needs a link to the privacy policy, or keep `privacyPolicyUrl` in `plugin.json` as built.
 3. Release it as the version `targets/claude-plugin-ai.yaml` names. The directory picks the release up from the branch or tag it follows, scans it, and publishes it as the listing's publish setting says.
 4. Leave `vendor/` here on the tag before that release. A tag that already holds the routing cannot be vendored as the build stands: the overlay's `references/tools.md` would replace a vendored file and the patches would find nothing to change, so the build refuses it, for `openai-ai` as well. Taking such a tag means dropping the overlay and the patches for both hosts in one change, with a build that accepts a skill without an overlay; make that change when the tag exists, not before.
 
-Claude Code users of the plugin have the CLI today. The release adds the hosted server beside it, with a sign-in of its own, and the skills then use the hosted tools for what those cover: try the release branch in Claude Code before tagging it.
+Claude Code users of the plugin have the CLI today. The release adds the hosted server beside it, with a sign-in of its own, and the routing above decides which of the two each job uses: try the release branch in Claude Code before tagging it.
 
 ## Usage
 
