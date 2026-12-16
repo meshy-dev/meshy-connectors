@@ -5,10 +5,10 @@ layers: [site/ai, host/openai]
 # the complete zip as a new version of the existing plugin: publishing the
 # approved version replaces the live one.
 id: meshy
-version: 1.2.0
+version: 1.2.1
 published: true
 mcp:
   server_key: meshy
 host:
   openai:
-    release_notes: "The skills now use Meshy's hosted tools for remeshing, resizing, rigging and animation, and the Meshy CLI 1.1.1 for what the tools do not do: UV unwrapping, model files from outside Meshy, and print preparation. In hosts with a terminal, the skills read the CLI's own meshy-cli skill and install CLI 1.1.1 when it is missing or older. No change to the MCP server."
+    release_notes: "Corrects two instructions in the skills. When a step on the Meshy CLI needs the file of a model made with Meshy's hosted tools, such as counting faces before UV unwrapping, the skills now take it from the hosted download; the CLI cannot download such a model. When the Meshy CLI cannot be set up, the print skill continues with the hosted tools only where the host lists them, and stops otherwise. No change to the MCP server."
