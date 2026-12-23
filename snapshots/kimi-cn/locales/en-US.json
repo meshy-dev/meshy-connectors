@@ -9,13 +9,13 @@
     "How many Meshy credits do I have left"
   ],
   "mcpOverrides": {
-    "meshy": {
+    "meshy-3d": {
       "displayName": "Meshy 3D",
       "description": "Meshy's official MCP server: generate, texture, rig, animate and download 3D models, and check credits"
     }
   },
   "skillOverrides": {
-    "meshy-skill": {
+    "meshy-3d-skill": {
       "displayName": "Meshy 3D Creation",
       "description": "Follows Meshy's tool definitions to generate, texture, rig, animate and download, and confirms before spending credits"
     }

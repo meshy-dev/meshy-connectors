@@ -1,6 +1,6 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
-  "name": "meshy",
+  "name": "meshy-3d",
   "version": "0.1.0",
   "description": "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account; generating uses its credits.",
   "keywords": [
@@ -34,14 +34,14 @@
       "我还剩多少 Meshy 积分"
     ],
     "mcpOverrides": {
-      "meshy": {
+      "meshy-3d": {
         "displayName": "Meshy 3D",
         "description": "Meshy 官方 MCP 服务：生成、贴图、绑骨和动画、下载 3D 模型，查看积分余额",
         "iconUrl": "https://meshy.cn/icon3.png"
       }
     },
     "skillOverrides": {
-      "meshy-skill": {
+      "meshy-3d-skill": {
         "displayName": "Meshy 3D 创作",
         "description": "按 Meshy 的工具定义完成生成 3D、贴图、绑骨动画和下载，花积分前先确认"
       }
@@ -55,7 +55,7 @@
     }
   },
   "mcpServers": {
-    "meshy": {
+    "meshy-3d": {
       "url": "https://mcp.meshy.cn/mcp",
       "transport": "http",
       "auth": "oauth",

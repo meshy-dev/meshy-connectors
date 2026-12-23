@@ -122,7 +122,8 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("workbuddy-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("workbuddy-ai").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("minimax-ai").files)
-        self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-cn").files)
+        self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
+        self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
 
 
 class WorkBuddyExporterTest(unittest.TestCase):

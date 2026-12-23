@@ -1,13 +1,13 @@
 exporter: kimi
 layers: [site/cn, host/kimi]
 
-# Kimi's plugin, on meshy.cn: Kimi's users are mostly in China, where
-# mcp.meshy.ai cannot be counted on, and one account works on both sites.
-id: meshy
+# Kimi's plugin on meshy.cn, for Kimi in China, where mcp.meshy.ai cannot be
+# counted on. Its name differs from kimi-ai's, so one Kimi account can hold both.
+id: meshy-3d
 version: 0.1.0
 published: false
 mcp:
-  server_key: meshy
+  server_key: meshy-3d
 host:
   kimi:
     website_url: https://meshy.cn
