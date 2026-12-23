@@ -8,6 +8,6 @@ them. An exporter only maps fields to the platform's files and names; it never
 decides content.
 """
 
-from . import minimax, openai, workbuddy
+from . import kimi, minimax, openai, workbuddy
 
-EXPORTERS = {"minimax": minimax.export, "openai": openai.export, "workbuddy": workbuddy.export}
+EXPORTERS = {"kimi": kimi.export, "minimax": minimax.export, "openai": openai.export, "workbuddy": workbuddy.export}

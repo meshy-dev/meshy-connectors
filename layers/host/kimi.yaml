@@ -1,0 +1,40 @@
+# Kimi (the web and mobile apps, Kimi Work and Kimi Code). The plugin is the
+# hosted MCP server, which Kimi signs users in to, and the hosted-MCP skill.
+# Kimi renders no model cards, so show_model answers as get_task does.
+host:
+  ui_cards: false
+  kimi:
+    language: zh
+    short_description:
+      zh: 用文字或图片生成 3D 模型
+      en: Text and image to 3D
+    server_description:
+      zh: Meshy 官方 MCP 服务：生成、贴图、绑骨和动画、下载 3D 模型，查看积分余额
+      en: "Meshy's official MCP server: generate, texture, rig, animate and download 3D models, and check credits"
+    skill_display_name:
+      zh: Meshy 3D 创作
+      en: Meshy 3D Creation
+    skill_description:
+      zh: 按 Meshy 的工具定义完成生成 3D、贴图、绑骨动画和下载，花积分前先确认
+      en: Follows Meshy's tool definitions to generate, texture, rig, animate and download, and confirms before spending credits
+    keywords: [meshy, 3d, 3d-model, text-to-3d, image-to-3d, texturing, rigging, animation, 3d-printing, glb, fbx, 3D 模型, 3D 生成]
+    brand_color:
+      light: "#4C8700"
+      dark: "#C5F955"
+
+# The detail page shows up to 500 characters, so it names what the tools do.
+description:
+  zh: 用文字或图片生成 3D 模型，给模型上贴图、改面数，给角色绑骨并做动画，也能生成参考图和 3D 打印用的浮雕。生成进度和积分余额随时可查，模型可下载为 GLB、FBX、OBJ、USDZ、STL 等格式，用于游戏、动画、AR 和 3D 打印。需要 Meshy 账号，生成会消耗账号里的积分。
+  en: Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account; generating uses its credits.
+
+# Try prompts are sent as written, with no attachment, and end in no
+# punctuation: base's "turn this picture into a 3D model" is left out.
+examples:
+  zh:
+    - 用 Meshy 生成一个卡通风格的木质宝箱 3D 模型
+    - 列出我最近生成的模型，下载最新那个的 GLB
+    - 我还剩多少 Meshy 积分
+  en:
+    - Make a cartoon wooden treasure chest 3D model with Meshy
+    - List my recent models and download the newest one as GLB
+    - How many Meshy credits do I have left

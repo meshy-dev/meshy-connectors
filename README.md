@@ -1,6 +1,6 @@
 # meshy-connectors
 
-Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy, MiniMax and OpenAI's plugin directory (ChatGPT and Codex) today, then Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), its skills, and the name, description, examples and icon a host shows. The skills are one hosted-MCP skill, or on OpenAI Meshy's two CLI skills with the hosted tools' routing laid over them.
+Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy, MiniMax, OpenAI's plugin directory (ChatGPT and Codex) and Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), its skills, and the name, description, examples and icon a host shows. The skills are one hosted-MCP skill, or on OpenAI Meshy's two CLI skills with the hosted tools' routing laid over them.
 
 Not built here: the CLI and its skills (meshy-3d-agent; this repo vendors the two skills from one of its tags), the local MCP server, and the Antigravity plugin, which keeps its own repo. The skills-only Codex package is retired: `openai-ai` carries both skills to ChatGPT and Codex.
 
@@ -9,7 +9,7 @@ Not built here: the CLI and its skills (meshy-3d-agent; this repo vendors the tw
 ```
 base/                    what a Meshy connector is: names, examples, MCP settings, the skill, the icon
   + layers/site/<site>   the server address (ai, cn)
-  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, minimax, openai)
+  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, minimax, openai, kimi)
   + layers/env/<env>     a test package's server (staging)
   + targets/<target>     identity, version, and the few fields only this package has
   → exporters/<platform> the platform's files, zipped into dist/<target>-<version>.zip
@@ -33,12 +33,15 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 | `workbuddy-ai-staging` | site/ai, host/workbuddy, env/staging | `mcp.staging.meshy.ai` | 0.1.2 | no, test only |
 | `minimax-ai` | site/ai, host/minimax | `mcp.meshy.ai` | 0.1.2 | no, waiting for MiniMax |
 | `openai-ai` | site/ai, host/openai | `mcp.meshy.ai` | 1.2.1 | yes |
+| `kimi-cn` | site/cn, host/kimi | `mcp.meshy.cn` | 0.1.0 | no, in testing |
 
 At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made 0.1.1 packages they replaced; since 0.1.2 every package takes `workbuddy-cn`'s description from base, under its own name; since 0.1.3 (0.1.2 for the unpublished two) the skill also names the hosted MCP's tools added since 0.1.1, and names the server's own tool definitions and instructions as what the tools follow. There is no China staging package: meshy.cn has no staging server, and its network cannot reach `*.meshy.ai`.
 
 `openai-ai` is Meshy 3D in OpenAI's plugin directory, for ChatGPT and Codex: the hosted MCP server and the skills `meshy-3d-generation` and `meshy-3d-printing`. Their text is meshy-3d-agent's, except each `SKILL.md` and the added `references/tools.md`, which send work to the hosted tools first and to the Meshy CLI for what the tools do not do (UV unwrapping, model files from outside Meshy, print preparation). The package installs the CLI by exact version (`cli_skills.patches`), since the directory's skill check reports an install by version range as code from a mutable source. Its 1.2.0 is the hand-built 1.2.0 package it replaces, file for file, except for review fixes to both `SKILL.md` files and `references/tools.md`. Its 1.2.1 corrects that routing: a CLI step that needs the file of a model the hosted tools made takes it from `download_model`, since `meshy download` finds no file on such a task; a task neither the host nor the CLI can find is not called expired; a print session where the CLI cannot be set up continues on the hosted tools only when they are listed, and the print skill's CLI rules are scoped to CLI steps; the download recipe quotes its path. Its `LICENSE` names Meshy LLC, the package's author, as the copyright holder, where 1.2.0's said Meshy. Upload the zip as a new version of the existing plugin; publishing the approved version replaces the live one. Reviewer credentials go into the portal, never into the package.
 
 `minimax-ai` is the US region's MiniMax Plugin. It holds no server address: MiniMax allows no OAuth in a plugin's `*.mcp.json`, so MiniMax's Connector connects to `mcp.meshy.ai` and signs users in, and the package's `meshy.app.json` names that App by its provider. MiniMax confirms the provider only after it has connected and tested the server (MiniMax's App (MCP Server) Integration Guide); until then `host.minimax.provider` holds the one Meshy proposes, and the package is not submitted. Submit the zip on MiniMax's form with the US region and the `name` from `plugin.json` (MiniMax's Plugin Development and Submission Guide, §9).
+
+`kimi-cn` is Kimi's plugin: `kimi.plugin.json`, the English locale file and the hosted-MCP skill, in Kimi's plugin manifest format (statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json). It connects to `mcp.meshy.cn`, since most of Kimi's users are in China and one Meshy account signs in on either site, and Kimi signs users in to it by OAuth. Kimi takes the icon as a public URL, not a file: the package names meshy.cn's own app icon. Kimi shows no model cards. To test and submit it, give Kimi Work's Plugin Builder (type `/` in a chat) the package, install it from Plugins → Personal, and once it works, choose "申请发布到官方市场" from the ✉️ button on its page (Kimi's help, "Plugins and skills → Publish"). Kimi's catalog has a 3D tab, but the manifest's documented categories have no 3D value, so the package sets none and leaves the tab to Kimi's review.
 
 ## Usage
 
@@ -77,6 +80,5 @@ Once a target is `published: true`, its `id`, `mcp.server_key` and skill names s
 
 - CI: snapshots, `vendor/` against its tag, the skill's tool names against each site's hosted `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
 - One hosted-MCP skill merged from today's WorkBuddy, GPT and Kimi texts. `base/skill/SKILL.md` is WorkBuddy's 0.1.1 skill plus the tools added since; the OpenAI package's is `base/openai/skills/_shared/references/tools.md`.
-- The Kimi exporter.
 - `minimax-cn`, the China region's MiniMax package.
 - The submodule in meshy-integrations.

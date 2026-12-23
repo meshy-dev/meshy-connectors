@@ -122,6 +122,7 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("workbuddy-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("workbuddy-ai").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("minimax-ai").files)
+        self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-cn").files)
 
 
 class WorkBuddyExporterTest(unittest.TestCase):
@@ -217,6 +218,93 @@ class MiniMaxExporterTest(unittest.TestCase):
         for message, config in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config)
+
+
+class KimiExporterTest(unittest.TestCase):
+    # Every value differs from every other, and the id from the server key, so a
+    # field taken from the wrong one or the wrong language shows.
+    CONFIG = {
+        "id": "meshy-x", "version": "1.2.3", "published": False, "author": "Author",
+        "display_name": {"zh": "名字", "en": "Name"},
+        "description": {"zh": "描述", "en": "Description"},
+        "examples": {"zh": ["例子"], "en": ["Example one", "Example two"]},
+        "skill": {"name": "meshy-key-skill", "source": "skill/SKILL.md"},
+        "mcp": {"url": "https://mcp.example/mcp", "transport": "streamable-http", "auth": "oauth",
+                "timeout_ms": 1500, "server_key": "meshy-key"},
+        "assets": {"icon": "assets/icon.svg"},
+        "host": {"ui_cards": False, "kimi": {
+            "language": "zh",
+            "short_description": {"zh": "短", "en": "Short"},
+            "server_description": {"zh": "服务", "en": "Server"},
+            "skill_display_name": {"zh": "技能", "en": "Skill"},
+            "skill_description": {"zh": "技能描述", "en": "Skill line"},
+            "keywords": ["keyword"],
+            "website_url": "https://web.example",
+            "icon_url": "https://icon.example/i.png",
+            "brand_color": {"light": "#111111", "dark": "#222222"}}},
+    }
+
+    def export(self, config=None):
+        from exporters import kimi
+        return kimi.export(config or self.CONFIG, {"skill": "skill text", "icon": b"<svg/>"})
+
+    def with_kimi(self, **changes):
+        return dict(self.CONFIG, host={"ui_cards": False, "kimi": dict(self.CONFIG["host"]["kimi"], **changes)})
+
+    def test_fields_land_where_kimi_reads_them(self):
+        files = self.export()
+        self.assertEqual(sorted(files), ["kimi.plugin.json", "locales/en-US.json", "skills/meshy-key-skill/SKILL.md"])
+        self.assertEqual(json.loads(files["kimi.plugin.json"]), {
+            "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
+            "name": "meshy-x", "version": "1.2.3", "description": "Description", "keywords": ["keyword"],
+            "author": "Author", "homepage": "https://web.example", "skills": "./skills/",
+            "interface": {
+                "defaultLocale": "zh-CN", "locales": "./locales/", "displayName": "名字", "shortDescription": "短",
+                "longDescription": "描述", "developerName": "Author", "tryPrompts": ["例子"],
+                "mcpOverrides": {"meshy-key": {"displayName": "名字", "description": "服务",
+                                               "iconUrl": "https://icon.example/i.png"}},
+                "skillOverrides": {"meshy-key-skill": {"displayName": "技能", "description": "技能描述"}},
+                "websiteURL": "https://web.example", "iconUrl": "https://icon.example/i.png", "hostKind": "hosted",
+                "brandColor": {"light": "#111111", "dark": "#222222"}},
+            "mcpServers": {"meshy-key": {"url": "https://mcp.example/mcp", "transport": "http", "auth": "oauth",
+                                         "toolTimeoutMs": 1500}}})
+        self.assertEqual(json.loads(files["locales/en-US.json"]), {
+            "displayName": "Name", "shortDescription": "Short", "longDescription": "Description",
+            "developerName": "Author", "tryPrompts": ["Example one", "Example two"],
+            "mcpOverrides": {"meshy-key": {"displayName": "Name", "description": "Server"}},
+            "skillOverrides": {"meshy-key-skill": {"displayName": "Skill", "description": "Skill line"}}})
+        self.assertEqual(files["skills/meshy-key-skill/SKILL.md"], b"skill text")
+
+    def test_the_language_picks_the_manifest_and_the_locale_file(self):
+        files = self.export(self.with_kimi(language="en"))
+        interface = json.loads(files["kimi.plugin.json"])["interface"]
+        self.assertEqual((interface["defaultLocale"], interface["displayName"], interface["tryPrompts"]),
+                         ("en-US", "Name", ["Example one", "Example two"]))
+        self.assertEqual(json.loads(files["locales/zh-CN.json"])["displayName"], "名字")
+        self.assertNotIn("locales/en-US.json", files)
+
+    def test_refusals(self):
+        cases = {
+            "needs host.kimi": dict(self.CONFIG, host={"ui_cards": False}),
+            "needs skill": None,
+            "not a Kimi plugin name": dict(self.CONFIG, id="Meshy"),
+            "short_description.en: at most 20": self.with_kimi(short_description={"zh": "短", "en": "S" * 21}),
+            "short_description.zh: at most 20": self.with_kimi(short_description={"zh": "短。", "en": "Short"}),
+            "description.zh is over 500": dict(self.CONFIG, description={"zh": "描" * 501, "en": "Description"}),
+            "not a Kimi try prompt": dict(self.CONFIG, examples={"zh": ["例子？"], "en": ["Example"]}),
+        }
+        for message, config in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                if config is None:
+                    from exporters import kimi
+                    kimi.export(self.CONFIG, {"icon": b""})
+                else:
+                    self.export(config)
+
+    def test_a_long_or_slash_prompt_is_refused(self):
+        for prompt in ("E" * 61, "/meshy make a chest"):
+            with self.subTest(prompt), self.assertRaisesRegex(ValueError, "not a Kimi try prompt"):
+                self.export(dict(self.CONFIG, examples={"zh": ["例子"], "en": [prompt]}))
 
 
 class OpenAIExporterTest(unittest.TestCase):
