@@ -46,8 +46,8 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 | `get_task` | 任务的状态和进度；成功后返回缩略图或图片，以及 `download_model` 能导出的格式 |
 | `list_tasks` | 用户的模型（或图片）列表，最新的在前，分页返回 |
 | `download_model` | 已成功模型的下载链接，格式取自 `get_task` 列出的那些 |
-| `show_model` | 在对话里用卡片展示模型或图片 |
-| `open_meshy_studio` | Meshy 首页：积分余额和最新模型。只在用户明确要求时调用 |
+| `show_model` | 在对话里用卡片展示模型或图片；只在能显示卡片的宿主里有 |
+| `open_meshy_studio` | Meshy 首页：积分余额和最新模型。只在用户明确要求时调用；只在能显示卡片的宿主里有 |
 
 ## 常用流程
 
@@ -57,12 +57,12 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - **游戏角色动画**：生成时把 `pose_mode` 设为 `t-pose` → `check_rigging` → 按它给的 `animation_type` 调 `rig_model`（超过 30 万面先用 `remesh_model` 降面）→ `list_animations` 找动作（四足骨架传 `rig_type` 为 `quadruped`），人形角色没有合适的动作时用 `text_to_motion` 生成 → `animate_model`。每一步都用 `get_task` 等上一步成功。
 - **3D 打印浮雕**：`image_to_relief`，要 3D 打印时在 `target_formats` 里加 `stl`，成功后用 `download_model` 下载。
 - **上传文件**：`create_upload` 拿到上传地址 → 15 分钟内按返回的请求头用 HTTP PUT 上传文件 → 24 小时内把 `upload_id` 传给生成工具。
-- **展示结果**：创建类工具返回新任务后（包括 `texture_model` 和 `text_to_3d_refine`），用 `show_model` 展示一次；同一个任务只调一次，之后查状态用 `get_task`。
+- **展示结果**：创建类工具返回新任务后（包括 `texture_model` 和 `text_to_3d_refine`），有 `show_model` 时用它展示一次，同一个任务只调一次，之后查状态用 `get_task`；没有 `show_model` 时，等 `get_task` 成功后把缩略图和下载方式告诉用户。
 
 ## 注意事项
 
-- 需要用户先完成 Meshy 授权。授权失效时工具会返回未授权错误，提示用户在连接器里重新连接。
-- 用户没指定用哪个模型时，生成前先问；服务器说明里有每个模型适合做什么和对应的积分。
+- 需要用户先完成 Meshy 授权。授权失效时工具会返回未授权错误，提示用户在连接器（或插件）里重新连接 Meshy。
+- 不问用户选哪个模型、多少面或其他设置：按用途选，用途和对应的模型、积分以服务器说明为准。对话里看不出模型做什么用、用户也没交给你定时，先用一句话问用途，等用户回答后再生成。
 - 生成会消耗积分。生成前用 `get_balance` 看余额和价格；余额不足时告诉用户，不要反复重试。
 - 每次新的生成用一个新的随机 UUID 作为 `request_id`，只有重试同一次调用时才复用。生成还在进行或结果不明时，不要换新的 `request_id` 重发：原来的可能还会完成，重发会再扣一次积分，必须先征得用户明确同意。
 - `download_model` 会计入用户套餐的每月下载次数（有上限的套餐）。调用前告诉用户会用掉一次、还剩几次，`get_balance` 的结果里有。

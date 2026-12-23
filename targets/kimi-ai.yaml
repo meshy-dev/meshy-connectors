@@ -1,0 +1,19 @@
+exporter: kimi
+layers: [site/ai, host/kimi]
+
+# Kimi's plugin on meshy.ai, for Kimi outside China; its interface is written in
+# English and translated into Chinese.
+id: meshy
+version: 0.1.0
+published: false
+display_name:
+  zh: Meshy AI
+  en: Meshy AI
+mcp:
+  server_key: meshy
+host:
+  kimi:
+    language: en
+    website_url: https://www.meshy.ai
+    # The site's own 512×512 app icon, served from www.meshy.ai.
+    icon_url: https://www.meshy.ai/icon3.png

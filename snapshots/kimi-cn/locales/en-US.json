@@ -1,0 +1,23 @@
+{
+  "displayName": "Meshy 3D",
+  "shortDescription": "Text and image to 3D",
+  "longDescription": "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account: generating uses its credits, and its plan decides what it can download and how often.",
+  "developerName": "Meshy",
+  "tryPrompts": [
+    "Make a cartoon wooden treasure chest 3D model with Meshy",
+    "List my recent models and download the newest one as GLB",
+    "How many Meshy credits do I have left"
+  ],
+  "mcpOverrides": {
+    "meshy-3d": {
+      "displayName": "Meshy 3D",
+      "description": "Meshy's official MCP server: generate, texture, rig, animate and download 3D models, and check credits"
+    }
+  },
+  "skillOverrides": {
+    "meshy-3d-skill": {
+      "displayName": "Meshy 3D Creation",
+      "description": "Follows Meshy's tool definitions to generate, texture, rig, animate and download, and checks credits before generating"
+    }
+  }
+}

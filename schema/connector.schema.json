@@ -140,6 +140,35 @@
             "min_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
           }
         },
+        "kimi": {
+          "description": "Kimi's plugin manifest (kimi.plugin.json): the fields only it reads. Kimi takes the icon as a public URL, not a file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "short_description", "server_description", "skill_display_name",
+                       "skill_description", "keywords", "website_url", "icon_url", "brand_color"],
+          "properties": {
+            "language": {
+              "description": "The interface's default language; locales/ holds the other.",
+              "enum": ["zh", "en"]
+            },
+            "short_description": { "description": "The card tagline.", "$ref": "#/$defs/localized" },
+            "server_description": { "description": "What the MCP server does, on its own entry.", "$ref": "#/$defs/localized" },
+            "skill_display_name": { "$ref": "#/$defs/localized" },
+            "skill_description": { "description": "What the skill does, as the host shows it; the model reads SKILL.md.", "$ref": "#/$defs/localized" },
+            "keywords": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "website_url": { "$ref": "#/$defs/https" },
+            "icon_url": { "description": "A public URL of a square image of at most 5 MiB.", "$ref": "#/$defs/https" },
+            "brand_color": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["light", "dark"],
+              "properties": {
+                "light": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+                "dark": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+              }
+            }
+          }
+        },
         "minimax": {
           "type": "object",
           "additionalProperties": false,
