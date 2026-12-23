@@ -308,6 +308,11 @@ class KimiExporterTest(unittest.TestCase):
                 else:
                     self.export(config)
 
+    def test_texts_at_their_limits_pass(self):
+        config = dict(self.with_kimi(short_description={"zh": "短" * 20, "en": "S" * 20}),
+                      description={"zh": "描" * 500, "en": "D" * 500}, examples={"zh": ["例" * 60], "en": ["E" * 60]})
+        self.assertIn("kimi.plugin.json", self.export(config))
+
     def test_a_long_or_slash_prompt_is_refused(self):
         for prompt in ("E" * 61, "/meshy make a chest", "Make a chest.", "Make a chest (GLB)", 'Make a "chest"'):
             with self.subTest(prompt), self.assertRaisesRegex(ValueError, "not a Kimi try prompt"):
