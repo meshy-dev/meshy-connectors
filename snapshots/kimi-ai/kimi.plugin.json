@@ -59,7 +59,7 @@
       "url": "https://mcp.meshy.ai/mcp",
       "transport": "http",
       "auth": "oauth",
-      "toolTimeoutMs": 30000
+      "toolTimeoutMs": 60000
     }
   }
 }

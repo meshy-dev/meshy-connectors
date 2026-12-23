@@ -11,6 +11,7 @@ oauth for a server Kimi signs users in to.
 
 import json
 import re
+import unicodedata
 
 SCHEMA = "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json"
 LOCALES = {"zh": "zh-CN", "en": "en-US"}
@@ -19,8 +20,6 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 MAX_SHORT_DESCRIPTION = 20
 MAX_LONG_DESCRIPTION = 500
 MAX_PROMPT = 60
-# Neither the card tagline nor a try prompt may end in punctuation.
-TRAILING_PUNCTUATION = tuple("。．.！!？?，,；;：:、…")
 # Kimi spells the transport its own way.
 TRANSPORTS = {"streamable-http": "http"}
 
@@ -100,15 +99,21 @@ def _texts(config, kimi, language):
 
 def _check(config, kimi, language):
     short = kimi["short_description"][language]
-    if len(short) > MAX_SHORT_DESCRIPTION or short.endswith(TRAILING_PUNCTUATION):
+    if len(short) > MAX_SHORT_DESCRIPTION or _ends_in_punctuation(short):
         raise ValueError(f"host.kimi.short_description.{language}: at most {MAX_SHORT_DESCRIPTION} characters, "
                          "no trailing punctuation")
     if len(config["description"][language]) > MAX_LONG_DESCRIPTION:
         raise ValueError(f"description.{language} is over {MAX_LONG_DESCRIPTION} characters")
     for prompt in config["examples"][language]:
-        if len(prompt) > MAX_PROMPT or prompt.endswith(TRAILING_PUNCTUATION) or prompt.startswith("/"):
+        if len(prompt) > MAX_PROMPT or _ends_in_punctuation(prompt) or prompt.startswith("/"):
             raise ValueError(f"examples.{language}: {prompt!r} is not a Kimi try prompt (at most {MAX_PROMPT} "
                              "characters, no trailing punctuation, no slash command)")
+
+
+def _ends_in_punctuation(text):
+    # Neither the card tagline nor a try prompt may end in punctuation, in
+    # either language: any Unicode punctuation, brackets and quotes included.
+    return unicodedata.category(text[-1]).startswith("P")
 
 
 def _json(value):

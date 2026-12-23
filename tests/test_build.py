@@ -279,9 +279,12 @@ class KimiExporterTest(unittest.TestCase):
     def test_the_language_picks_the_manifest_and_the_locale_file(self):
         files = self.export(self.with_kimi(language="en"))
         interface = json.loads(files["kimi.plugin.json"])["interface"]
-        self.assertEqual((interface["defaultLocale"], interface["displayName"], interface["tryPrompts"]),
-                         ("en-US", "Name", ["Example one", "Example two"]))
-        self.assertEqual(json.loads(files["locales/zh-CN.json"])["displayName"], "名字")
+        self.assertEqual((interface["defaultLocale"], interface["displayName"], interface["shortDescription"],
+                          interface["longDescription"], interface["tryPrompts"]),
+                         ("en-US", "Name", "Short", "Description", ["Example one", "Example two"]))
+        locale = json.loads(files["locales/zh-CN.json"])
+        self.assertEqual((locale["displayName"], locale["shortDescription"], locale["longDescription"],
+                          locale["tryPrompts"]), ("名字", "短", "描述", ["例子"]))
         self.assertNotIn("locales/en-US.json", files)
 
     def test_refusals(self):
@@ -291,7 +294,10 @@ class KimiExporterTest(unittest.TestCase):
             "not a Kimi plugin name": dict(self.CONFIG, id="Meshy"),
             "short_description.en: at most 20": self.with_kimi(short_description={"zh": "短", "en": "S" * 21}),
             "short_description.zh: at most 20": self.with_kimi(short_description={"zh": "短。", "en": "Short"}),
+            "short_description.en: at most 20 characters, no trailing": self.with_kimi(
+                short_description={"zh": "短", "en": "Short)"}),
             "description.zh is over 500": dict(self.CONFIG, description={"zh": "描" * 501, "en": "Description"}),
+            "description.en is over 500": dict(self.CONFIG, description={"zh": "描述", "en": "D" * 501}),
             "not a Kimi try prompt": dict(self.CONFIG, examples={"zh": ["例子？"], "en": ["Example"]}),
         }
         for message, config in cases.items():
@@ -303,7 +309,7 @@ class KimiExporterTest(unittest.TestCase):
                     self.export(config)
 
     def test_a_long_or_slash_prompt_is_refused(self):
-        for prompt in ("E" * 61, "/meshy make a chest"):
+        for prompt in ("E" * 61, "/meshy make a chest", "Make a chest.", "Make a chest (GLB)", 'Make a "chest"'):
             with self.subTest(prompt), self.assertRaisesRegex(ValueError, "not a Kimi try prompt"):
                 self.export(dict(self.CONFIG, examples={"zh": ["例子"], "en": [prompt]}))
 

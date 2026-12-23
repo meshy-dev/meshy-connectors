@@ -1,6 +1,7 @@
 # Kimi (the web and mobile apps, Kimi Work and Kimi Code). The plugin is the
 # hosted MCP server, which Kimi signs users in to, and the hosted-MCP skill.
-# Kimi renders no model cards, so show_model answers as get_task does.
+# Kimi renders no model cards, so the server lists neither show_model nor
+# open_meshy_studio.
 host:
   ui_cards: false
   kimi:
@@ -21,6 +22,11 @@ host:
     brand_color:
       light: "#4C8700"
       dark: "#C5F955"
+
+# Where the release turns task_wait on, get_task waits up to 45 seconds for a
+# task, so a call is given a minute.
+mcp:
+  timeout_ms: 60000
 
 # The detail page shows up to 500 characters, so it names what the tools do.
 description:

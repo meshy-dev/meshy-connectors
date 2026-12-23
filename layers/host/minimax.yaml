@@ -2,8 +2,8 @@
 # MiniMax allows no OAuth in a *.mcp.json, so its Connector connects to the
 # hosted MCP server and signs users in, and the package names that App by the
 # provider MiniMax confirms per region (host.minimax.provider, in the target).
-# MiniMax's guides say nothing of MCP app UI, so the cards are not counted on;
-# show_model then answers as get_task does.
+# MiniMax's guides say nothing of MCP app UI, so the cards are not counted on,
+# and the server lists neither show_model nor open_meshy_studio.
 host:
   ui_cards: false
   minimax:
