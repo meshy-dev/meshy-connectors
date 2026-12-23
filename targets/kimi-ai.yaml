@@ -2,13 +2,10 @@ exporter: kimi
 layers: [site/ai, host/kimi]
 
 # Kimi's plugin on meshy.ai, for Kimi outside China; its interface is written in
-# English and translated into Chinese.
+# English and translated into Chinese. Shown as Meshy 3D, as kimi-cn is.
 id: meshy
-version: 0.1.0
+version: 0.1.1
 published: false
-display_name:
-  zh: Meshy AI
-  en: Meshy AI
 mcp:
   server_key: meshy
 host:

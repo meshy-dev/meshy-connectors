@@ -1,7 +1,7 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "meshy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account: generating uses its credits, and its plan decides what it can download and how often.",
   "keywords": [
     "meshy",
@@ -24,7 +24,7 @@
   "interface": {
     "defaultLocale": "en-US",
     "locales": "./locales/",
-    "displayName": "Meshy AI",
+    "displayName": "Meshy 3D",
     "shortDescription": "Text and image to 3D",
     "longDescription": "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account: generating uses its credits, and its plan decides what it can download and how often.",
     "developerName": "Meshy",
@@ -35,7 +35,7 @@
     ],
     "mcpOverrides": {
       "meshy": {
-        "displayName": "Meshy AI",
+        "displayName": "Meshy 3D",
         "description": "Meshy's official MCP server: generate, texture, rig, animate and download 3D models, and check credits",
         "iconUrl": "https://www.meshy.ai/icon3.png"
       }
