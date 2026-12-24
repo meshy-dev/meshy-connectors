@@ -1,0 +1,16 @@
+exporter: minimax
+layers: [site/cn, host/minimax]
+
+# The China region's MiniMax Plugin, for MiniMax's Connector to mcp.meshy.cn.
+# Shown as Meshy 3D, with the id and server key of the other meshy.cn packages.
+id: meshy-3d
+version: 0.1.0
+published: false
+mcp:
+  server_key: meshy-3d
+host:
+  minimax:
+    # Proposed: MiniMax confirms the China provider once its Connector is
+    # connected to mcp.meshy.cn and tested. Replace it before submitting.
+    provider: meshy
+    language: zh

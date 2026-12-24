@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "meshy-3d",
+  "displayName": "Meshy 3D",
+  "version": "0.1.0",
+  "description": "连接 Meshy 3D，在对话中直接完成 3D 创作：用文字或图片生成 3D 模型，随时查看生成进度与积分余额，并一键下载模型文件。",
+  "author": "Meshy",
+  "icon": "icon.png",
+  "category": "Studio",
+  "exampleQueries": [
+    "用 Meshy 生成一个卡通风格的木质宝箱 3D 模型",
+    "列出我最近生成的模型，下载最新那个的 GLB",
+    "我还剩多少 Meshy 积分？"
+  ],
+  "apps": [
+    "meshy-3d.app.json"
+  ],
+  "mcpServers": [],
+  "skills": [
+    "skills/meshy-3d-skill/SKILL.md"
+  ]
+}

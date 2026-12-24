@@ -122,8 +122,29 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("workbuddy-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("workbuddy-ai").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("minimax-ai").files)
+        self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("minimax-cn").files)
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
+
+    def test_each_minimax_package_is_one_region(self):
+        # A MiniMax package holds no server address: the App its provider names
+        # connects to the region's site. Its texts are in the region's language.
+        expected = {
+            "minimax-ai": ("https://mcp.meshy.ai/mcp", "meshy", "Meshy AI", "Connect Meshy AI and", "meshy"),
+            "minimax-cn": ("https://mcp.meshy.cn/mcp", "meshy-3d", "Meshy 3D", "连接 Meshy 3D，", "meshy"),
+        }
+        for name, (server, plugin, display_name, description, provider) in expected.items():
+            with self.subTest(target=name):
+                rendered = build.render(name)
+                self.assertEqual(rendered.config["mcp"]["url"], server)
+                manifest = json.loads(rendered.files[".minimax-plugin/plugin.json"])
+                self.assertEqual((manifest["name"], manifest["displayName"], manifest["apps"], manifest["mcpServers"]),
+                                 (plugin, display_name, [f"{plugin}.app.json"], []))
+                self.assertTrue(manifest["description"].startswith(description))
+                self.assertEqual(json.loads(rendered.files[f"{plugin}.app.json"]),
+                                 {"schemaVersion": 1, "provider": provider})
+                texts = [data for path, data in rendered.files.items() if not path.endswith(".png")]
+                self.assertFalse([t for t in texts if b"https://mcp." in t])
 
 
 class WorkBuddyExporterTest(unittest.TestCase):
