@@ -4,7 +4,7 @@ layers: [site/cn, host/kimi]
 # Kimi's plugin on meshy.cn, for Kimi in China, where mcp.meshy.ai cannot be
 # counted on. Its name differs from kimi-ai's, so one Kimi account can hold both.
 id: meshy-3d
-version: 0.1.0
+version: 0.1.1
 published: false
 mcp:
   server_key: meshy-3d

@@ -33,7 +33,7 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 | 工具 | 用途 |
 | --- | --- |
 | `check_rigging` | 绑骨前检查：能不能绑骨、骨架类型（人形、四足或其他）、动作库能不能驱动，不能绑时给出原因和改法 |
-| `rig_model` | 给人形角色或四足动物绑骨，自带走路和跑步动画；模型最多 30 万面 |
+| `rig_model` | 给人形角色或四足动物绑骨，自带走路和跑步动画；人形角色要让手指动时把 `include_fingers` 设为 true（四边面模型不支持）；模型最多 30 万面 |
 | `list_animations` | 查动作库，找 `animate_model` 要用的动作 ID，比如跳舞、挥手；不花积分 |
 | `text_to_motion` | 动作库里没有合适的动作时，用文字描述生成一段 2～10 秒的动作，只能用在人形骨架上 |
 | `animate_model` | 把动作库里的动作或 `text_to_motion` 生成的动作套到绑好骨的角色上，生成一段动画 |
@@ -66,7 +66,7 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - 生成会消耗积分。生成前用 `get_balance` 看余额和价格；余额不足时告诉用户，不要反复重试。
 - 每次新的生成用一个新的随机 UUID 作为 `request_id`，只有重试同一次调用时才复用。生成还在进行或结果不明时，不要换新的 `request_id` 重发：原来的可能还会完成，重发会再扣一次积分，必须先征得用户明确同意。
 - `download_model` 会计入用户套餐的每月下载次数（有上限的套餐）。调用前告诉用户会用掉一次、还剩几次，`get_balance` 的结果里有。
-- `remesh_model`、`check_rigging`、`rig_model` 只接受在这里或通过 Meshy API 生成的模型，不接受在 Meshy 网站上生成的模型。
+- `remesh_model`、`check_rigging`、`rig_model` 接受用户已成功的模型，在这里、通过 Meshy API 或在 Meshy 网站上生成的都可以。
 - `check_rigging` 的结果在多数套餐下只保留几天，`text_to_motion` 生成的动作也只保留几天，拿到后尽快用。
 - `get_task` 和 `download_model` 返回的链接会过期，要用时重新获取。
 - 生成通常要几十秒到几分钟。等待时间隔查询 `get_task`，不要连续密集调用。
