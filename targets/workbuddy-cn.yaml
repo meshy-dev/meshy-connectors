@@ -2,7 +2,7 @@ exporter: workbuddy
 layers: [site/cn, host/workbuddy]
 
 id: meshy-3d
-version: 0.1.5
+version: 0.1.4
 published: true
 mcp:
   server_key: meshy-3d

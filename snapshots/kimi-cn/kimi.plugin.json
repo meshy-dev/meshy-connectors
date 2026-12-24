@@ -1,7 +1,7 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "meshy-3d",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "description": "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account: generating uses its credits, and its plan decides what it can download and how often.",
   "keywords": [
     "meshy",
