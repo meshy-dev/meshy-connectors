@@ -144,7 +144,7 @@ class TargetsTest(unittest.TestCase):
                 self.assertEqual(json.loads(rendered.files[f"{plugin}.app.json"]),
                                  {"schemaVersion": 1, "provider": provider})
                 texts = [data for path, data in rendered.files.items() if not path.endswith(".png")]
-                self.assertFalse([t for t in texts if b"https://mcp." in t])
+                self.assertFalse([t for t in texts if b"mcp.meshy." in t])
 
 
 class WorkBuddyExporterTest(unittest.TestCase):
