@@ -125,6 +125,35 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
 
+    def test_the_kimi_packages_differ_in_name_server_and_site_alone(self):
+        # One text in the same files, so Kimi shows the two alike.
+        def files(target, differences):
+            out = {}
+            for path, content in build.render(target).files.items():
+                text = content.decode()
+                for theirs, placeholder in differences:
+                    text, path = text.replace(theirs, placeholder), path.replace(theirs, placeholder)
+                out[path] = text
+            return out
+
+        cn = files("kimi-cn", [("https://mcp.meshy.cn/mcp", "<server>"), ("https://meshy.cn", "<site>"),
+                               ("meshy-3d", "<name>"), ('"version": "0.1.2"', "<version>")])
+        ai = files("kimi-ai", [("https://mcp.meshy.ai/mcp", "<server>"), ("https://www.meshy.ai", "<site>"),
+                               ('"version": "0.1.3"', "<version>")])
+        self.assertEqual(sorted(cn), sorted(path.replace("meshy-skill", "<name>-skill") for path in ai))
+        for path, text in ai.items():
+            path = path.replace("meshy-skill", "<name>-skill")
+            if path == "kimi.plugin.json":
+                # The plugin's name and its server's key, once each as a value
+                # and the key twice more as a key, and its skill's name.
+                text = text.replace('"name": "meshy"', '"name": "<name>"').replace('"meshy": {', '"<name>": {')
+                text = text.replace('"meshy-skill": {', '"<name>-skill": {')
+            elif path.startswith("locales/"):
+                text = text.replace('"meshy": {', '"<name>": {').replace('"meshy-skill": {', '"<name>-skill": {')
+            else:
+                text = text.replace("name: meshy-skill", "name: <name>-skill")
+            self.assertEqual(cn[path], text, path)
+
 
 class WorkBuddyExporterTest(unittest.TestCase):
     # Every shipped target has the same zh and en names, and an id equal to its
