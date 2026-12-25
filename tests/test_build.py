@@ -4,10 +4,12 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build  # noqa: E402
+import cli_skills  # noqa: E402
 
 
 class MergeTest(unittest.TestCase):
@@ -124,6 +126,22 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("minimax-ai").files)
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
+
+    def test_the_skill_names_only_hosted_tools(self):
+        known = cli_skills.known_words(build.load_yaml(build.BASE / "connector.yaml")["skill"]["hosted_tools"])
+        text = (build.BASE / "skill/SKILL.md").read_text()
+        self.assertEqual(cli_skills.unknown_words(text, known), [])
+
+    def test_the_build_stops_when_the_skill_names_an_unknown_tool(self):
+        real = build.read_base
+
+        def with_a_made_up_tool(relative):
+            text = real(relative)
+            return text + b"\n`make_other_thing`\n" if relative == "skill/SKILL.md" else text
+
+        with mock.patch.object(build, "read_base", with_a_made_up_tool):
+            with self.assertRaisesRegex(build.BuildError, "`make_other_thing` is not a hosted tool"):
+                build.render("workbuddy-cn")
 
     def test_the_kimi_packages_carry_one_set_of_texts(self):
         # The same texts in both languages; only the default language differs.

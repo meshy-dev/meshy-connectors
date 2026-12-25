@@ -75,8 +75,7 @@ def assemble(spec, base=BASE, vendor=VENDOR):
         skills[name] = dict(sorted(files.items()))
 
     apply_patches(skills, vendored, spec, problems)
-    tools = json.loads((base / spec["hosted_tools"]["list"]).read_text())["tools"]
-    known = set(tools) | {p for params in tools.values() for p in params} | set(spec["hosted_tools"]["other_words"])
+    known = known_words(spec["hosted_tools"], base)
     for name, files in skills.items():
         authored = {"SKILL.md", *files_under(overlay / name), *shared}
         problems.extend(check_skill(name, files, authored, known))
@@ -169,9 +168,19 @@ def check_skill(name, files, authored, known):
                 problems.append(f"{name}/SKILL.md: no '## How to run it' section")
                 continue
             text = section.group(1)
-        for word in sorted(set(TOOL_WORD.findall(text)) - known):
-            problems.append(f"{name}/{path}: `{word}` is not a hosted tool, parameter or known result word")
+        problems.extend(f"{name}/{path}: {problem}" for problem in unknown_words(text, known))
     return problems
+
+
+def known_words(hosted_tools, base=BASE):
+    """The words a text about the hosted tools may name: each tool, its parameters and the result words listed beside them."""
+    tools = json.loads((base / hosted_tools["list"]).read_text())["tools"]
+    return set(tools) | {p for params in tools.values() for p in params} | set(hosted_tools["other_words"])
+
+
+def unknown_words(text, known):
+    return [f"`{word}` is not a hosted tool, parameter or known result word"
+            for word in sorted(set(TOOL_WORD.findall(text)) - known)]
 
 
 def _join(base, target):

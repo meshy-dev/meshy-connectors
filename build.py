@@ -199,7 +199,11 @@ def render(name):
 
     sources = {"icon": read_base(config["assets"]["icon"])}
     if "skill" in config:
-        sources["skill"] = expand_text(read_base(config["skill"]["source"]).decode(), config)
+        skill = config["skill"]
+        sources["skill"] = expand_text(read_base(skill["source"]).decode(), config)
+        unknown = cli_skills.unknown_words(sources["skill"], cli_skills.known_words(skill["hosted_tools"], BASE))
+        if unknown:
+            raise BuildError(f"base/{skill['source']}:\n  " + "\n  ".join(unknown))
     if "license" in config["assets"]:
         sources["license"] = read_base(config["assets"]["license"])
     if "cli_skills" in config:

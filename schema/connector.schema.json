@@ -40,10 +40,11 @@
       "description": "The hosted-MCP skill, rendered from base/ with its variables expanded. A package that ships the CLI skills instead (cli_skills) deletes it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "source"],
+      "required": ["name", "source", "hosted_tools"],
       "properties": {
         "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-        "source": { "description": "A path under base/.", "type": "string" }
+        "source": { "description": "A path under base/.", "type": "string" },
+        "hosted_tools": { "$ref": "#/$defs/hosted_tools" }
       }
     },
     "cli_skills": {
@@ -86,16 +87,7 @@
             }
           }
         },
-        "hosted_tools": {
-          "description": "Every hosted tool, parameter or result word the overlay's own text names must be in this list.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["list", "other_words"],
-          "properties": {
-            "list": { "description": "A path under base/: the server's tools and their parameter names.", "type": "string" },
-            "other_words": { "type": "array", "items": { "type": "string", "minLength": 1 } }
-          }
-        }
+        "hosted_tools": { "$ref": "#/$defs/hosted_tools" }
       }
     },
     "mcp": {
@@ -292,6 +284,16 @@
     }
   },
   "$defs": {
+    "hosted_tools": {
+      "description": "Every hosted tool, parameter or result word a skill's own text names must be in this list.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["list", "other_words"],
+      "properties": {
+        "list": { "description": "A path under base/: the server's tools and their parameter names.", "type": "string" },
+        "other_words": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
     "https": { "type": "string", "pattern": "^https://" },
     "localized": {
       "type": "object",
