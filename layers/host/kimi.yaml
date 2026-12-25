@@ -2,10 +2,17 @@
 # hosted MCP server, which Kimi signs users in to, and the hosted-MCP skill.
 # Kimi renders no model cards, so the server lists neither show_model nor
 # open_meshy_studio.
+#
+# Both packages are written in English with a complete Chinese translation in
+# locales/zh-CN.json. Of such a package Kimi's Chinese interface showed the
+# tagline and the skill's name and description from that file; of one written
+# in Chinese, as kimi-cn was, it showed the detail text and the skill's own
+# frontmatter instead (Kimi Work, 2026-12-25), so the two, one text, looked
+# like two.
 host:
   ui_cards: false
   kimi:
-    language: zh
+    language: en
     short_description:
       zh: 用文字或图片生成 3D 模型
       en: Text and image to 3D
@@ -15,9 +22,10 @@ host:
     skill_display_name:
       zh: Meshy 3D 创作
       en: Meshy 3D Creation
+    # What the skill can do, on the one line Kimi shows before cutting it off.
     skill_description:
-      zh: 按 Meshy 的工具定义完成生成 3D、贴图、绑骨动画和下载，生成前先看余额和价格
-      en: Follows Meshy's tool definitions to generate, texture, rig, animate and download, and checks credits before generating
+      zh: 文生 3D、图生 3D、贴图、绑骨和动画、改面数、3D 打印浮雕，查积分余额和下载模型
+      en: Text to 3D, image to 3D, texturing, rigging and animation, remeshing and reliefs for 3D printing, plus credit balance and model downloads
     keywords: [meshy, 3d, 3d-model, text-to-3d, image-to-3d, texturing, rigging, animation, 3d-printing, glb, fbx, 3D 模型, 3D 生成]
     brand_color:
       light: "#4C8700"
@@ -30,7 +38,7 @@ mcp:
 
 # The detail page shows up to 500 characters, so it names what the tools do.
 description:
-  zh: 用文字或图片生成 3D 模型，给模型上贴图、改面数，给角色绑骨并做动画，也能生成参考图和 3D 打印用的浮雕。生成进度和积分余额随时可查，模型可下载为 GLB、FBX、OBJ、USDZ、STL 等格式，用于游戏、动画、AR 和 3D 打印。需要 Meshy 账号：生成会消耗账号里的积分，能否下载、每月下载几次取决于账号的套餐。
+  zh: 用文字或图片生成 3D 模型，给模型上贴图、改面数，给角色绑骨并做动画，也能生成参考图和 3D 打印用的浮雕。生成进度和积分余额随时可查，模型可下载为 GLB、FBX、OBJ、USDZ、STL 等格式，用于游戏、动画、AR 和 3D 打印。需要 Meshy 账号：生成会消耗账号里的积分，能否下载、能下载几次取决于账号的套餐。
   en: "Generate 3D models from text or pictures, texture and remesh them, rig and animate characters, and make reference pictures and reliefs for 3D printing. Check progress and your credit balance at any time, and download models as GLB, FBX, OBJ, USDZ, STL and more for games, animation, AR and 3D printing. Requires a Meshy account: generating uses its credits, and its plan decides what it can download and how often."
 
 # Try prompts are sent as written, with no attachment, and end in no

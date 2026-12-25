@@ -2,9 +2,10 @@ exporter: kimi
 layers: [site/cn, host/kimi]
 
 # Kimi's plugin on meshy.cn, for Kimi in China, where mcp.meshy.ai cannot be
-# counted on. Its name differs from kimi-ai's, so one Kimi account can hold both.
+# counted on. Its name differs from kimi-ai's, so one Kimi account can hold both;
+# its texts are kimi-ai's.
 id: meshy-3d
-version: 0.1.1
+version: 0.1.2
 published: false
 mcp:
   server_key: meshy-3d

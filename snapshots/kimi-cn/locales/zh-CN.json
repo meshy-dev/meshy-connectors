@@ -1,0 +1,23 @@
+{
+  "displayName": "Meshy 3D",
+  "shortDescription": "用文字或图片生成 3D 模型",
+  "longDescription": "用文字或图片生成 3D 模型，给模型上贴图、改面数，给角色绑骨并做动画，也能生成参考图和 3D 打印用的浮雕。生成进度和积分余额随时可查，模型可下载为 GLB、FBX、OBJ、USDZ、STL 等格式，用于游戏、动画、AR 和 3D 打印。需要 Meshy 账号：生成会消耗账号里的积分，能否下载、能下载几次取决于账号的套餐。",
+  "developerName": "Meshy",
+  "tryPrompts": [
+    "用 Meshy 生成一个卡通风格的木质宝箱 3D 模型",
+    "列出我最近生成的模型，下载最新那个的 GLB",
+    "我还剩多少 Meshy 积分"
+  ],
+  "mcpOverrides": {
+    "meshy-3d": {
+      "displayName": "Meshy 3D",
+      "description": "Meshy 官方 MCP 服务：生成、贴图、绑骨和动画、下载 3D 模型，查看积分余额"
+    }
+  },
+  "skillOverrides": {
+    "meshy-3d-skill": {
+      "displayName": "Meshy 3D 创作",
+      "description": "文生 3D、图生 3D、贴图、绑骨和动画、改面数、3D 打印浮雕，查积分余额和下载模型"
+    }
+  }
+}
