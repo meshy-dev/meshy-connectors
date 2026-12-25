@@ -76,7 +76,7 @@ Once a target is `published: true`, its `id`, `mcp.server_key` and skill names s
 1. `scripts/sync_vendor.py --tag vX.Y.Z` rewrites `vendor/meshy-3d-agent/` and pins the tag. Never edit `vendor/` by hand: the build checks every file against `vendor/meshy-3d-agent.json`.
 2. When the tag changed a vendored `SKILL.md`, the build stops and prints its new sha256. Diff it against the previous tag, carry the change into `base/openai/skills/<skill>/SKILL.md`, then set `cli_skills.based_on` in `layers/host/openai.yaml`.
 3. For a new CLI version, change `cli_skills.patches` and the versions the overlay's `SKILL.md` files name, together.
-4. When the hosted tools change, take `base/hosted-tools/mcp.meshy.ai.json` again from the server's `tools/list`: the build checks every tool, parameter and result word the overlay names against it, and those of `base/skill/SKILL.md`.
+4. When the hosted tools change, take `base/hosted-tools/mcp.meshy.ai.json` again from the server's `tools/list`: the build checks every lower-case snake_case word outside fenced code, in backticks or not, in the overlay's `references/tools.md`, in each overlay `SKILL.md`'s *How to run it* and in `base/skill/SKILL.md` against that list and the `other_words` beside it. It does not see a one-word name (`purpose`), nor whether a parameter belongs to the tool it is named with.
 5. Bump `version` and write `release_notes` in `targets/openai-ai.yaml`, then write the snapshots and open the PR as above.
 
 ## Not here yet

@@ -32,8 +32,12 @@ LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 # An install of meshy-cli must name an exact version. `npm view meshy-cli@1` (a
 # lookup) and the placeholder in `meshy-cli@VERSION` are not installs.
 UNPINNED_CLI = re.compile(r"(?<!npm view )meshy-cli@(?!\d+\.\d+\.\d+(?![.\d])|VERSION\b)")
-# A snake_case word in backticks, optionally followed by ": value".
-TOOL_WORD = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?::[^`]*)?`")
+# A lower-case snake_case word, in backticks or not: the shape of the hosted
+# tools' and most of their parameters' names. ASCII only, since the text around
+# it can be Chinese.
+TOOL_WORD = re.compile(r"(?<![A-Za-z0-9_])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![A-Za-z0-9_])")
+# A fenced code block holds shell commands, not the hosted tools' words.
+FENCED = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
 # The section an overlay SKILL.md adds to route between the hosted tools and the
 # CLI; the rest of it is the vendored CLI text, whose identifiers are the CLI's.
 ROUTING_SECTION = re.compile(r"^## How to run it\n(.*?)(?=^## |\Z)", re.S | re.M)
@@ -182,8 +186,9 @@ def known_words(hosted_tools, base=BASE):
 
 
 def unknown_words(text, known):
+    """A problem for each snake_case word in text, outside fenced code, that is not in known."""
     return [f"`{word}` is not a hosted tool, parameter or known result word"
-            for word in sorted(set(TOOL_WORD.findall(text)) - known)]
+            for word in sorted(set(TOOL_WORD.findall(FENCED.sub("", text))) - known)]
 
 
 def _join(base, target):

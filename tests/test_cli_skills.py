@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -139,6 +140,27 @@ class AssembleTest(unittest.TestCase):
         self.tree.overlay["_shared/references/tools.md"] = b"Use `make_other_thing`.\n"
         with self.assertRaisesRegex(ValueError, "`make_other_thing` is not a hosted tool"):
             self.tree.write().assemble()
+
+
+class UnknownWordsTest(unittest.TestCase):
+    KNOWN = {"make_thing", "size_m", "task_type"}
+
+    def words(self, text):
+        return [re.match(r"`(\w+)`", problem).group(1) for problem in cli_skills.unknown_words(text, self.KNOWN)]
+
+    def test_every_snake_case_word_counts_however_it_is_written(self):
+        for text in ("`other_thing`", "`other_thing: true`", "`other_thing(size_m)`", "`make_thing.other_thing`",
+                     "`task_type=other_thing`", "call other_thing next", "用other_thing生成"):
+            with self.subTest(text=text):
+                self.assertEqual(self.words(text), ["other_thing"])
+
+    def test_known_words_and_other_shapes_pass(self):
+        self.assertEqual(self.words("`make_thing(size_m: 2)`, `RESULT_UNKNOWN`, `--input-task-id`, MESHY_API_KEY, `size`"), [])
+
+    def test_fenced_code_is_left_out_and_the_text_after_it_is_not(self):
+        fenced = "   ```bash\n   meshy x --jq .cli_field\n   ```\n"
+        self.assertEqual(self.words(fenced), [])
+        self.assertEqual(self.words(fenced + "then `other_thing`\n" + fenced), ["other_thing"])
 
 
 class CheckSkillTest(unittest.TestCase):
