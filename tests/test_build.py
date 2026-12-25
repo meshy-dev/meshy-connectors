@@ -125,34 +125,24 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
 
-    def test_the_kimi_packages_differ_in_name_server_and_site_alone(self):
-        # One text in the same files, so Kimi shows the two alike.
-        def files(target, differences):
-            out = {}
-            for path, content in build.render(target).files.items():
-                text = content.decode()
-                for theirs, placeholder in differences:
-                    text, path = text.replace(theirs, placeholder), path.replace(theirs, placeholder)
-                out[path] = text
-            return out
+    def test_the_kimi_packages_carry_one_set_of_texts(self):
+        # The same texts in both languages; only the default language differs.
+        def package(target, name):
+            files = {path: content.decode().replace(f'"{name}": {{', '"<name>": {').replace(f"{name}-skill", "<name>-skill")
+                     for path, content in build.render(target).files.items()}
+            interface = json.loads(files["kimi.plugin.json"])["interface"]
+            for server in interface["mcpOverrides"].values():
+                del server["iconUrl"]
+            return files, interface
 
-        cn = files("kimi-cn", [("https://mcp.meshy.cn/mcp", "<server>"), ("https://meshy.cn", "<site>"),
-                               ("meshy-3d", "<name>"), ('"version": "0.1.2"', "<version>")])
-        ai = files("kimi-ai", [("https://mcp.meshy.ai/mcp", "<server>"), ("https://www.meshy.ai", "<site>"),
-                               ('"version": "0.1.3"', "<version>")])
-        self.assertEqual(sorted(cn), sorted(path.replace("meshy-skill", "<name>-skill") for path in ai))
-        for path, text in ai.items():
-            path = path.replace("meshy-skill", "<name>-skill")
-            if path == "kimi.plugin.json":
-                # The plugin's name and its server's key, once each as a value
-                # and the key twice more as a key, and its skill's name.
-                text = text.replace('"name": "meshy"', '"name": "<name>"').replace('"meshy": {', '"<name>": {')
-                text = text.replace('"meshy-skill": {', '"<name>-skill": {')
-            elif path.startswith("locales/"):
-                text = text.replace('"meshy": {', '"<name>": {').replace('"meshy-skill": {', '"<name>-skill": {')
-            else:
-                text = text.replace("name: meshy-skill", "name: <name>-skill")
-            self.assertEqual(cn[path], text, path)
+        cn, cn_interface = package("kimi-cn", "meshy-3d")
+        ai, ai_interface = package("kimi-ai", "meshy")
+        self.assertEqual((cn_interface["defaultLocale"], ai_interface["defaultLocale"]), ("zh-CN", "en-US"))
+        self.assertEqual(cn["locales/zh-CN.json"], ai["locales/zh-CN.json"])
+        self.assertEqual(cn["skills/meshy-3d-skill/SKILL.md"], ai["skills/meshy-skill/SKILL.md"])
+        chinese, english = json.loads(cn["locales/zh-CN.json"]), json.loads(cn["locales/en-US.json"])
+        self.assertEqual({key: cn_interface[key] for key in chinese}, chinese)
+        self.assertEqual({key: ai_interface[key] for key in english}, english)
 
 
 class WorkBuddyExporterTest(unittest.TestCase):
@@ -283,7 +273,8 @@ class KimiExporterTest(unittest.TestCase):
 
     def test_fields_land_where_kimi_reads_them(self):
         files = self.export()
-        self.assertEqual(sorted(files), ["kimi.plugin.json", "locales/en-US.json", "skills/meshy-key-skill/SKILL.md"])
+        self.assertEqual(sorted(files), ["kimi.plugin.json", "locales/en-US.json", "locales/zh-CN.json",
+                                         "skills/meshy-key-skill/SKILL.md"])
         self.assertEqual(json.loads(files["kimi.plugin.json"]), {
             "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
             "name": "meshy-x", "version": "1.2.3", "description": "Description", "keywords": ["keyword"],
