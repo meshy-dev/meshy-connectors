@@ -468,6 +468,15 @@ class OpenAIExporterTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config, sources)
 
+    def test_a_plan_to_buy_or_a_pricing_link_is_refused(self):
+        for text in ("See https://www.meshy.ai/pricing.", "https://www.meshy.ai/settings/subscription?x=1", "It needs a Paid plan."):
+            skills = {"skill-a": {"SKILL.md": b"skill", "references/x.md": text.encode()}}
+            with self.subTest(text), self.assertRaisesRegex(ValueError, "skills/skill-a/references/x.md holds"):
+                self.export(sources=dict(self.SOURCES, cli_skills=skills))
+        notes = dict(self.CONFIG["host"]["openai"], release_notes="Now on every paid plan.")
+        with self.assertRaisesRegex(ValueError, "plugin.json holds 'paid plan'"):
+            self.export(dict(self.CONFIG, host={"ui_cards": True, "openai": notes}))
+
 
 class ZipTest(unittest.TestCase):
     FILES = {"mcp.json": b"{}\n", "skills/meshy-skill/SKILL.md": b"skill\n", "connector-meta.json": b"{}\n"}

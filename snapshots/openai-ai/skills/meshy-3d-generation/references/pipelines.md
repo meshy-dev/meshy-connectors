@@ -389,8 +389,8 @@ Text-to-image makes a design or reference image. Image-to-image edits an existin
 the edit prompt specific. These may be final deliverables, or the first stage of a 3D request
 (*Start from an image* above), proposed with the rest of the plan. Use `gpt-image-2-5-flare`
 unless the user names another model from `meshy schema text-to-image create`. `nano-banana-pro`,
-and `--pose-mode` on the nano-banana models, need a Pro plan or above. On a lower plan the create
-fails with exit 9, `error.code: "credit"` and `error.details.code: "plan_upgrade_required"` even
+and `--pose-mode` on the nano-banana models, are not on every plan. Where the plan lacks them the
+create fails with exit 9, `error.code: "credit"` and `error.details.code: "plan_upgrade_required"` even
 with credits left, and nothing was charged: say it is the plan, not the balance, and offer
 `gpt-image-2-5-flare` with its price ([delivery](delivery.md), *Cost*: another model is asked for
 first).

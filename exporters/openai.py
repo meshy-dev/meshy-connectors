@@ -4,7 +4,8 @@ plugin.json and mcp.json follow the portable plugin manifest (agent-plugins.org
 1.0.0) with OpenAI's com.openai extension; each skill's agents/openai.yaml is
 the name and starter prompt the host shows, and the MCP server the skill uses.
 The length and count limits here and in host.openai's schema are those of
-OpenAI's plugin manifest, 2026-11. The package never sets
+OpenAI's plugin manifest, 2026-11. The directory takes no plugin that sells or
+links a plan, so a package whose text holds one of COMMERCE is refused. The package never sets
 requires_local_executor: that marks the whole plugin Desktop only.
 """
 
@@ -15,6 +16,8 @@ MAX_DISPLAY_NAME = 30
 MAX_DEVELOPER_NAME = 80
 MAX_PROMPTS = 3
 MAX_PROMPT = 128
+# Compared in lower case with the text of every file in the package.
+COMMERCE = ("/pricing", "/settings/subscription", "paid plan")
 # One icon is the listing's logo, its composer icon and every skill's icon.
 SKILL_ICON = "assets/meshy-composer-icon.svg"
 # OpenAI spells the transport its own way in agents/openai.yaml.
@@ -55,6 +58,10 @@ def export(config, sources):
             files[f"{folder}/{path}"] = data
         files[f"{folder}/agents/openai.yaml"] = _skill_yaml(config, openai, openai["skills"][name])
         files[f"{folder}/{SKILL_ICON}"] = sources["icon"]
+    selling = [f"{path} holds {words!r}" for path, data in sorted(files.items())
+               for words in COMMERCE if words in data.decode(errors="ignore").lower()]
+    if selling:
+        raise ValueError("no plan to buy or pricing link goes into an OpenAI package:\n  " + "\n  ".join(selling))
     return files
 
 

@@ -25,16 +25,16 @@ meshy make "MODEL_DESCRIPTION" --dry-run --format json
    priced from the list below. The texture model alone does not change the price: a task costs
    the mesh plus the texture at its resolution.
 
-2. **The published price list**, <https://docs.meshy.ai/en/api/pricing>, for everything else —
+2. **The published list of credits per API request**, the page <https://docs.meshy.ai/llms.txt>
+   names for the credits of every task (read it, do not link it to the user), for everything else —
    retexture, remesh, convert, resize, UV, rigging, animation, 2D, motion, print analysis and
    repair, multicolor, auto split, Creative Lab. Quote it with the date you read it and call it an estimate.
    Smart Topology is the `meshy-t2.5` (or `meshy-t2`) column, and a pair with a texture model
-   other than the default is in its *Texture models* table; the page is also served as
-   Markdown at <https://docs.meshy.ai/api/pricing.md>.
+   other than the default is in its *Texture models* table.
 
 Nothing else is a quote. `meshy balance get` reports the **balance**, not a price. Do not invent a
 cost command, reuse a `make` estimate for an unrelated chain, or state a precise figure for a
-stage neither source covers — say that the exact price is unknown and give the source to check.
+stage neither source covers — say that the exact price is unknown.
 
 The real number arrives afterwards: `consumed_credits` on the finished task. Report it when it
 is present, and report it as unknown when it is not. Never assume zero. A task that ends
@@ -67,7 +67,7 @@ Spend rules. Every other page defers to these:
 - **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
   produced, report what is missing and the cause `error.details.code` gives
   (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
-  [troubleshooting](troubleshooting.md)), and point at the account page rather than retrying. A budget that would
+  [troubleshooting](troubleshooting.md)), and stop there rather than retrying. A budget that would
   cover something is not consent to it: when the plan does not include an image model, another
   model is offered with its price like any other change, and run only on the user's yes.
 
@@ -204,8 +204,11 @@ meshy tasks list --type image-to-3d --page-size 10 --format json
    file must be GLB or glTF (rigging, UV unwrap and multicolor: GLB); an STL, OBJ or FBX needs an
    http(s) URL or the task it came from.
 
-Meshy keeps a task's files for at most 3 days (Enterprise accounts longer); the task's
-`expires_at` says when. An older task answers not found (exit 5) and can no longer be chained by
+The rest of this paragraph is about a task made on the CLI. A model Meshy's hosted tools made
+stays in the account that made it: when the CLI cannot find one, follow
+[Tools](tools.md), *Continuing on the CLI*, and do not call it expired or generate it again.
+Meshy keeps the files of a task made on the CLI for 3 days (longer on some team accounts); the
+task's `expires_at` says when. An older one answers not found (exit 5) and can no longer be chained by
 ID: pass the delivered local GLB or glTF to
 `--model-url` instead, and only if there is none, say that the model has to be generated again
 and what that costs.

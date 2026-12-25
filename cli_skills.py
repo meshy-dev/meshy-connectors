@@ -4,7 +4,7 @@ vendor/<vendor>.json pins the release and records the sha256 of every vendored
 file; scripts/sync_vendor.py writes both. For each skill in cli_skills.names:
 
   - every vendored file but SKILL.md is taken as it is, except for the exact
-    replacements in cli_skills.patches;
+    replacements in cli_skills.patches and the files cli_skills.omit leaves out;
   - the overlay's <name>/SKILL.md replaces the vendored SKILL.md.
     cli_skills.based_on holds the sha256 of the vendored SKILL.md it was written
     against, so a new tag that changes it stops the build until the change is
@@ -74,6 +74,9 @@ def assemble(spec, base=BASE, vendor=VENDOR):
             files[path] = data
         skills[name] = dict(sorted(files.items()))
 
+    for path in spec["omit"]:
+        if not [files.pop(path) for files in skills.values() if path in files]:
+            problems.append(f"omit: no skill has a vendored {path}")
     apply_patches(skills, vendored, spec, problems)
     known = known_words(spec["hosted_tools"], base)
     for name, files in skills.items():
@@ -110,7 +113,7 @@ def files_under(folder):
 def apply_patches(skills, vendored, spec, problems):
     for patch in spec["patches"]:
         path, old, new = patch["file"], patch["old"], patch["new"]
-        hits = [name for name in skills if f"skills/{name}/{path}" in vendored]
+        hits = [name for name in skills if f"skills/{name}/{path}" in vendored and path in skills[name]]
         if not hits:
             problems.append(f"patch: no skill has a vendored {path}")
         for name in hits:

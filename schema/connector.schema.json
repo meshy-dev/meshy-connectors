@@ -51,7 +51,7 @@
       "description": "Skills vendored from another repository into vendor/<vendor>/, with an overlay from base/ laid over them. They are taken as written: no variables expand in them.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["vendor", "names", "overlay", "based_on", "patches", "hosted_tools"],
+      "required": ["vendor", "names", "overlay", "based_on", "omit", "patches", "hosted_tools"],
       "properties": {
         "vendor": {
           "description": "vendor/<vendor>.json pins the release; vendor/<vendor>/ holds its files.",
@@ -72,6 +72,11 @@
           "description": "Per skill, the sha256 of the vendored SKILL.md its overlay SKILL.md was written against.",
           "type": "object",
           "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        },
+        "omit": {
+          "description": "Vendored files the package leaves out, as paths inside the skill folder. A patch removes what points at them.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
         },
         "patches": {
           "description": "Exact replacements in the vendored files: old must occur exactly once in each skill's copy of the file.",

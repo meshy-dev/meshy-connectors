@@ -42,6 +42,7 @@ class Tree:
         self.vendored = {
             "skills/skill-a/SKILL.md": self.upstream_skill,
             "skills/skill-a/references/setup.md": b"npm install -g meshy-cli@1\n",
+            "skills/skill-a/references/other-host.md": b"Only for another host.\n",
         }
         self.overlay = {"skill-a/SKILL.md": SKILL_MD.encode(), "_shared/references/tools.md": b"Use `make_thing`.\n"}
         self.spec = {
@@ -49,6 +50,7 @@ class Tree:
             "names": ["skill-a"],
             "overlay": "overlay",
             "based_on": {"skill-a": sha(self.upstream_skill)},
+            "omit": ["references/other-host.md"],
             "patches": [{"file": "references/setup.md", "old": "meshy-cli@1\n", "new": "meshy-cli@1.2.3\n"}],
             "hosted_tools": {"list": "tools.json", "other_words": ["task_type"]},
         }
@@ -118,6 +120,16 @@ class AssembleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no skill has a vendored references/missing.md"):
             self.tree.write().assemble()
 
+    def test_an_omitted_file_must_exist(self):
+        self.tree.spec["omit"].append("references/missing.md")
+        with self.assertRaisesRegex(ValueError, "omit: no skill has a vendored references/missing.md"):
+            self.tree.write().assemble()
+
+    def test_an_omitted_file_takes_no_patch(self):
+        self.tree.spec["patches"].append({"file": "references/other-host.md", "old": "another", "new": "one"})
+        with self.assertRaisesRegex(ValueError, "patch: no skill has a vendored references/other-host.md"):
+            self.tree.write().assemble()
+
     def test_an_overlay_replaces_only_skill_md(self):
         self.tree.overlay["skill-a/references/setup.md"] = b"mine\n"
         with self.assertRaisesRegex(ValueError, "an overlay replaces only SKILL.md"):
@@ -182,6 +194,9 @@ class ShippedSkillsTest(unittest.TestCase):
                 self.assertEqual(files["references/tools.md"],
                                  (build.BASE / "openai/skills/_shared/references/tools.md").read_bytes())
                 self.assertIn(b"npm install -g meshy-cli@1.1.1\n", files["references/setup.md"])
+                self.assertNotIn("references/hosts/deepseek-harness.md", files)
+                for path, data in files.items():
+                    self.assertNotIn(b"DSH_MESHY", data, path)
 
 
 if __name__ == "__main__":

@@ -11,9 +11,6 @@ session.
 
 ## 1. Read the meshy-cli skill
 
-When the environment variable `DSH_MESHY_CLI` is set, follow
-[DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
-
 These skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill is installed
 with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
 reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with exit 2,

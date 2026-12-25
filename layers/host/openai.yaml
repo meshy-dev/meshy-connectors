@@ -25,15 +25,77 @@ cli_skills:
   based_on:
     meshy-3d-generation: 51d492ccc9d6f8f7ba382790499724b0e5b8cd995d5215610a63eaff82365640
     meshy-3d-printing: 2b05a3b6ca3a8e1522b1be753a0cc6bb59deb952156e3648cce4501b92961f8d
-  # The directory's skill check reports an install by version range as code from
-  # a mutable source, so this package installs one exact CLI version.
+  # Another host's instructions, which never apply in ChatGPT or Codex.
+  omit: [references/hosts/deepseek-harness.md]
   patches:
+    # The directory's skill check reports an install by version range as code from
+    # a mutable source, so this package installs one exact CLI version.
     - file: references/setup.md
       old: "npm install -g meshy-cli@1\n"
       new: "npm install -g meshy-cli@1.1.1\n"
     - file: references/setup.md
       old: install the newest 1.x without asking
       new: install 1.1.1 without asking
+    # The omitted host reference's pointer.
+    - file: references/setup.md
+      old: |+
+        When the environment variable `DSH_MESHY_CLI` is set, follow
+        [DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
+
+      new: ""
+    # OpenAI's directory allows no plan to buy, upgrade or pricing link; the
+    # exporter refuses a package that holds one.
+    - file: references/troubleshooting.md
+      old: |-
+        nano-banana model, which need a Pro plan or above, offer `gpt-image-2-5-flare` with its price
+      new: |-
+        nano-banana model, which not every plan has, offer `gpt-image-2-5-flare` with its price
+    - file: references/troubleshooting.md
+      old: |-
+        Otherwise, or if that create gets the same code, tell the user that creating tasks needs a paid
+        plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up.
+      new: |-
+        Otherwise, or if that create gets the same code, tell the user that this step is not available
+        on their current plan, and stop there: the code is about that request, not the whole account.
+
+        On this code and on `insufficient_credits`, the CLI's hint, its `error.recovery` and the
+        meshy-cli skill can suggest an upgrade or a purchase, with a link. Do not repeat that: never
+        suggest upgrading or buying credits, name a plan, or give a purchase or pricing link.
+    - file: references/pipelines.md
+      old: |-
+        and `--pose-mode` on the nano-banana models, need a Pro plan or above. On a lower plan the create
+        fails with exit 9,
+      new: |-
+        and `--pose-mode` on the nano-banana models, are not on every plan. Where the plan lacks them the
+        create fails with exit 9,
+    - file: references/delivery.md
+      old: |-
+        2. **The published price list**, <https://docs.meshy.ai/en/api/pricing>, for everything else —
+      new: |-
+        2. **The published list of credits per API request**, the page <https://docs.meshy.ai/llms.txt>
+           names for the credits of every task (read it, do not link it to the user), for everything else —
+    - file: references/delivery.md
+      old: |-
+        other than the default is in its *Texture models* table; the page is also served as
+           Markdown at <https://docs.meshy.ai/api/pricing.md>.
+      new: other than the default is in its *Texture models* table.
+    - file: references/delivery.md
+      old: say that the exact price is unknown and give the source to check.
+      new: say that the exact price is unknown.
+    - file: references/delivery.md
+      old: and point at the account page rather than retrying.
+      new: and stop there rather than retrying.
+    # A model the hosted tools made stays in the account.
+    - file: references/delivery.md
+      old: |-
+        Meshy keeps a task's files for at most 3 days (Enterprise accounts longer); the task's
+        `expires_at` says when. An older task answers not found (exit 5) and can no longer be chained by
+      new: |-
+        The rest of this paragraph is about a task made on the CLI. A model Meshy's hosted tools made
+        stays in the account that made it: when the CLI cannot find one, follow
+        [Tools](tools.md), *Continuing on the CLI*, and do not call it expired or generate it again.
+        Meshy keeps the files of a task made on the CLI for 3 days (longer on some team accounts); the
+        task's `expires_at` says when. An older one answers not found (exit 5) and can no longer be chained by
   hosted_tools:
     list: hosted-tools/mcp.meshy.ai.json
     # Named in the routing text but neither a tool nor a parameter: fields and

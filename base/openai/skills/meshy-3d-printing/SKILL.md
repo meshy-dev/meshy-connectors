@@ -85,8 +85,7 @@ Before the first Meshy command, run `meshy --version` in the shell, without aski
 no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1.1.1`)
 as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
 not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
-skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
-[DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+skill says.
 
 **Keep the CLI current.** An older CLI lacks commands these references use. A version before
 1.1.1 is upgraded before anything else, not worked around; say which version it replaced. Once

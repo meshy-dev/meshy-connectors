@@ -25,11 +25,11 @@ deliver · continuing on the CLI · when a tool refuses.
 | A model from one picture | `image_to_3d` |
 | A model from 2 to 4 pictures of one object | `multi_image_to_3d` |
 | A reference picture from a description; a new picture from a picture and a prompt | `text_to_image`; `image_to_image` |
-| Texture an untextured model, or a model file the user has | `texture_model` |
-| Another face count or topology, one LOD level per call | `remesh_model` |
+| Texture an untextured model, or a model file the user has; not a model that already has a texture | `texture_model` |
+| Another face count or topology, one LOD level per call; not for a Meshy T3 model or a mesh that kept its native quads | `remesh_model` |
 | A real-world size in metres, with the origin at the bottom or the center | `resize_model` |
 | Rig a humanoid or a four-legged character | `check_rigging`, then `rig_model` |
-| Animate a rigged character, or make a motion from words | `list_animations` and `animate_model`; `text_to_motion` |
+| Animate a rigged character, or make a motion from words or from a video | `list_animations` and `animate_model`; `text_to_motion`; `video_to_motion`, where the host lists it |
 | A relief plate from a photo, to print, engrave or cut | `image_to_relief` |
 | Send a file from the user's computer to Meshy | `create_upload`, where the host cannot attach the file itself |
 | Find the user's models and pictures | `list_tasks`, `get_task` |
@@ -57,21 +57,31 @@ prepare a file for the printer, run Creative Lab products, or open a slicer. Tho
 | A picture attached in the host | `image_to_3d` with `image_file`, where the tool lists that parameter |
 | A picture at a public link | `image_to_3d` with `image_url` |
 | A picture on their computer, in a host that cannot attach it | `create_upload`, send the file as its description says, then `image_to_3d` with `image_upload_id` |
-| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` |
+| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` with their public links (`image_urls`), or with `image_upload_ids` from `create_upload`: it takes no picture attached in the host. When neither can be had, `image_to_3d` with the clearest picture, and say that the others were not used |
 | A description and no picture | Recommend a reference picture first: `text_to_image`, show it, and once the user accepts it `image_to_3d` from that picture. The quicker alternative, with nothing to review, is `text_to_3d_preview` and then `text_to_3d_refine` when color is wanted |
 | A sketch, silhouette, line drawing or logo | `image_to_image` into a shaded picture of the object, show it, then `image_to_3d` from the accepted picture |
 | A reference picture that is close but not right | `image_to_image` from that picture, until the user accepts one: a new picture costs less than a new model |
-| A character to rig or animate | Make it with `pose_mode` t-pose, then `check_rigging` and `rig_model` with the `animation_type` it gives; then `animate_model` |
+| A character to rig or animate | Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, a `height_meters` (below), and `include_fingers` for a humanoid whose hands must move; then `animate_model` |
+| A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |
 | One of their untextured models (`texturable` is true) | `texture_model` with its `task_id` |
+| A new look for a model that already has a texture | `texture_model` refuses it. A model made from a description still has its untextured `text_to_3d_preview` task: texture that one. For any other, `meshy retexture create --input-task-id` on the CLI (*Continuing on the CLI*); without a terminal, say that it is not available here |
 | A model file on their computer to texture | `create_upload`, then `texture_model` with `model_upload_id` |
-| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again |
-| A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded |
+| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again. It refuses a Meshy T3 model (what `meshy-smart-topology-latest` makes today) and a mesh that kept its native quads: remesh that model's saved GLB on the CLI (`meshy remesh create --model-url`). Without a terminal, only a new generation with its own `target_polycount` gives another level: say so, with its price |
+| A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded; it does not take a model made on the Meshy website |
 | "My models", "the last one", "that fox" | `list_tasks`, then `get_task` |
 
 - Know what the model is for before the first paid create, as the skill says. The tool
   descriptions carry the guide that pairs a geometry model and a texture model by project;
   follow it. A game asset or a face budget means a smart topology model with a polygon target,
   where the tool lists those models.
+- A rig needs a height. Pass `height_meters` to `rig_model`: the height the user gave, else a
+  believable one for the character (about 1.7 for an adult), named as your assumption in the
+  hand-over. Do so although the parameter's description says to leave it out: without it the
+  model keeps the size it was generated at.
+- Several actions for one character go into one `animate_model` call, up to 10 `action_ids`: the
+  result is one file with a separately named clip for each action, charged per action. One file
+  that can walk and run is that call with the library's walk and run actions, not the two
+  animations a rig brings, which are separate files.
 - A prompt describes one object: what it is, its shape, material and style, in plain words.
   Turn a vague request into such a prompt and say what you sent. For a reference picture,
   describe the object whole and unobstructed on a plain background.
@@ -174,7 +184,7 @@ Tell the user what the tool's text means, in their language. A refused create ma
 spent nothing.
 
 - Never suggest upgrading, name a plan, or give a purchase or pricing link, even when a tool's
-  text does. Say what is not available on their current plan and stop there.
+  text or a hint of the CLI does. Say what is not available on their current plan and stop there.
 - Give a price only when `get_balance` lists the exact price for this call, or the tool's
   description states it.
 - When the connection is no longer authorized, ask the user to reconnect Meshy in the host's

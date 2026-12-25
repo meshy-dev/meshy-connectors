@@ -5,10 +5,10 @@ layers: [site/ai, host/openai]
 # the complete zip as a new version of the existing plugin: publishing the
 # approved version replaces the live one.
 id: meshy
-version: 1.2.1
+version: 1.2.2
 published: true
 mcp:
   server_key: meshy
 host:
   openai:
-    release_notes: "Corrects instructions in the skills. When a step on the Meshy CLI needs the file of a model made with Meshy's hosted tools, such as counting faces before UV unwrapping, the skills now take it from the hosted download; the CLI cannot download such a model. When neither the host nor the Meshy CLI can find a model's task, the skills no longer call it expired or generate the model again; they ask which Meshy account and site made it. When the Meshy CLI cannot be set up, the print skill continues with the hosted tools only where the host lists them, and stops otherwise. The recipe for saving a download quotes its path, so a path with spaces stays whole. The package's license now names Meshy LLC as the copyright holder. No change to the MCP server."
+    release_notes: "Corrects instructions in the skills. A rigged character is given a height, and several animations go into one file with a named clip for each. The skills cover making a motion from a video, name the models that remeshing, resizing and texturing do not take and what to do instead, and ask for a four-legged animal standing instead of in a T-pose. A model made with Meshy's hosted tools is no longer called expired when the Meshy CLI cannot find it. When an account does not cover a step, the skills say so and stop, with no link to plans or prices. Instructions for another host are left out. No change to the MCP server."
