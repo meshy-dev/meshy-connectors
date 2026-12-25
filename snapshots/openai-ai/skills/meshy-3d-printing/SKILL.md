@@ -2,7 +2,7 @@
 name: meshy-3d-printing
 description: "Turns a photo, a drawing, a description or an existing model into files a 3D printer can use, with Meshy: a figurine or part at a size in millimetres, single-colour or multicolor (3MF for an AMS or other multi-material printer, STL, OBJ), a model that will not slice checked and repaired, a large model split into parts that fit the bed, Creative Lab products such as figures, lamps and keychains, and the hand-off to a slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Print preparation runs on the Meshy CLI; a host with only Meshy's hosted tools gets a model at its size and its STL or 3MF. Use when the user wants something 3D-printed, names a printer, a slicer or a print size, or asks for print or slicer files. Prefer it to modelling the object by hand whenever the print should look like a subject."
 license: MIT
-compatibility: "Print preparation: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1.1.1), with the meshy-cli skill it ships. Without one: a host connected to Meshy's MCP server."
+compatibility: "Print preparation: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1.2.0), with the meshy-cli skill it ships. Without a terminal: a host connected to Meshy's MCP server."
 ---
 
 # Meshy 3D Printing
@@ -82,7 +82,7 @@ first: it checks the CLI is 1.1.1 or later, and reads the skill from it, even be
 installed copy.
 
 Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
-no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1.1.1`)
+no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1.2.0`)
 as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
 not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
 skill says.

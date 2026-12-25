@@ -1,15 +1,13 @@
-"""Meshy's CLI skills, vendored from another repository, with an overlay laid over them.
+"""Meshy's CLI skills, vendored from another repository, with a package's own changes.
 
 vendor/<vendor>.json pins the release and records the sha256 of every vendored
-file; scripts/sync_vendor.py writes both. For each skill in cli_skills.names:
+file; scripts/sync_vendor.py writes both. For each skill in cli_skills.names,
+every vendored file is taken as it is, except for:
 
-  - every vendored file but SKILL.md is taken as it is, except for the exact
-    replacements in cli_skills.patches and the files cli_skills.omit leaves out;
-  - the overlay's <name>/SKILL.md replaces the vendored SKILL.md.
-    cli_skills.based_on holds the sha256 of the vendored SKILL.md it was written
-    against, so a new tag that changes it stops the build until the change is
-    carried into the overlay;
-  - the rest of the overlay's <name>/ and all of its _shared/ add files.
+  - the files cli_skills.omit leaves out;
+  - the exact replacements in cli_skills.patches. Each must match once, so a new
+    release that changes a patched passage stops the build until the patch is
+    dropped or written again.
 
 The skills are taken as written: no variables expand in them. assemble()
 returns {skill: {path in the skill folder: bytes}} or raises ValueError with
@@ -25,7 +23,6 @@ ROOT = Path(__file__).resolve().parent
 BASE = ROOT / "base"
 VENDOR = ROOT / "vendor"
 
-SHARED = "_shared"
 MAX_SKILL_LINES = 300
 # A relative markdown link's target, without its #fragment.
 LINK = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
@@ -38,8 +35,10 @@ UNPINNED_CLI = re.compile(r"(?<!npm view )meshy-cli@(?!\d+\.\d+\.\d+(?![.\d])|VE
 TOOL_WORD = re.compile(r"(?<![A-Za-z0-9_])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![A-Za-z0-9_])")
 # A fenced code block holds shell commands, not the hosted tools' words.
 FENCED = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
-# The section an overlay SKILL.md adds to route between the hosted tools and the
-# CLI; the rest of it is the vendored CLI text, whose identifiers are the CLI's.
+# The reference about the hosted tools, and the section of SKILL.md that routes
+# between them and the CLI: the words there are the hosted server's. Everywhere
+# else they are the CLI's.
+TOOLS = "references/tools.md"
 ROUTING_SECTION = re.compile(r"^## How to run it\n(.*?)(?=^## |\Z)", re.S | re.M)
 
 
@@ -50,42 +49,22 @@ def sha256(data):
 def assemble(spec, base=BASE, vendor=VENDOR):
     problems = []
     vendored = read_vendor(vendor, spec["vendor"], problems)
-    overlay = base / spec["overlay"]
-    if base.resolve() not in overlay.resolve().parents or not overlay.is_dir():
-        raise ValueError(f"cli_skills.overlay: base/{spec['overlay']} is not a folder under base/")
-    shared = files_under(overlay / SHARED)
-
     skills = {}
     for name in spec["names"]:
         prefix = f"skills/{name}/"
-        upstream = {p[len(prefix):]: d for p, d in vendored.items() if p.startswith(prefix)}
-        if "SKILL.md" not in upstream:
+        files = {p[len(prefix):]: d for p, d in vendored.items() if p.startswith(prefix)}
+        if "SKILL.md" not in files:
             problems.append(f"vendor/{spec['vendor']}/ has no {prefix}SKILL.md")
             continue
-        if sha256(upstream["SKILL.md"]) != spec["based_on"].get(name):
-            problems.append(f"the vendored {prefix}SKILL.md (sha256 {sha256(upstream['SKILL.md'])}) is not the one "
-                            f"base/{spec['overlay']}/{name}/SKILL.md was written against: carry its changes into the "
-                            "overlay, then set cli_skills.based_on to that sha256")
-        own = files_under(overlay / name)
-        if "SKILL.md" not in own:
-            problems.append(f"base/{spec['overlay']}/{name}/ has no SKILL.md")
-            continue
-        files = {p: d for p, d in upstream.items() if p != "SKILL.md"}
-        for path, data in [*own.items(), *shared.items()]:
-            if path in files:
-                problems.append(f"base/{spec['overlay']}: {path} would replace the vendored {prefix}{path}; "
-                                "an overlay replaces only SKILL.md")
-            files[path] = data
         skills[name] = dict(sorted(files.items()))
 
     for path in spec["omit"]:
         if not [files.pop(path) for files in skills.values() if path in files]:
             problems.append(f"omit: no skill has a vendored {path}")
-    apply_patches(skills, vendored, spec, problems)
+    apply_patches(skills, spec["patches"], problems)
     known = known_words(spec["hosted_tools"], base)
     for name, files in skills.items():
-        authored = {"SKILL.md", *files_under(overlay / name), *shared}
-        problems.extend(check_skill(name, files, authored, known))
+        problems.extend(check_skill(name, files, known))
     if problems:
         raise ValueError("cli_skills:\n  " + "\n  ".join(problems))
     return skills
@@ -114,10 +93,10 @@ def files_under(folder):
             if p.is_file() and not any(part.startswith(".") for part in p.relative_to(folder).parts)}
 
 
-def apply_patches(skills, vendored, spec, problems):
-    for patch in spec["patches"]:
+def apply_patches(skills, patches, problems):
+    for patch in patches:
         path, old, new = patch["file"], patch["old"], patch["new"]
-        hits = [name for name in skills if f"skills/{name}/{path}" in vendored and path in skills[name]]
+        hits = [name for name, files in skills.items() if path in files]
         if not hits:
             problems.append(f"patch: no skill has a vendored {path}")
         for name in hits:
@@ -137,7 +116,7 @@ def frontmatter(text):
     return fields
 
 
-def check_skill(name, files, authored, known):
+def check_skill(name, files, known):
     problems = []
     skill_md = files["SKILL.md"].decode()
     fields = frontmatter(skill_md)
@@ -167,15 +146,15 @@ def check_skill(name, files, authored, known):
         if path.startswith("references/") and path not in linked_from_skill:
             problems.append(f"{name}/{path} is not linked from SKILL.md")
 
-    for path in sorted(authored & set(markdown)):
-        text = markdown[path]
-        if path == "SKILL.md":
-            section = ROUTING_SECTION.search(text)
-            if not section:
-                problems.append(f"{name}/SKILL.md: no '## How to run it' section")
-                continue
-            text = section.group(1)
-        problems.extend(f"{name}/{path}: {problem}" for problem in unknown_words(text, known))
+    section = ROUTING_SECTION.search(skill_md)
+    if section:
+        problems.extend(f"{name}/SKILL.md: {problem}" for problem in unknown_words(section.group(1), known))
+    else:
+        problems.append(f"{name}/SKILL.md: no '## How to run it' section")
+    if TOOLS in markdown:
+        problems.extend(f"{name}/{TOOLS}: {problem}" for problem in unknown_words(markdown[TOOLS], known))
+    else:
+        problems.append(f"{name}/ has no {TOOLS}")
     return problems
 
 

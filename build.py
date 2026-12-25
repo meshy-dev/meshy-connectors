@@ -10,7 +10,7 @@ A target is base/connector.yaml, then its layers in site, host, env order, then
 the target file itself. Objects merge key by key, arrays replace, and null
 deletes a key. Setting a key to the value it already has is an error. Variables
 ({{ a.b }}) expand after the merge, in the config and in the skill text. The
-CLI skills (cli_skills) are vendored text with an overlay and take no variables.
+CLI skills (cli_skills) are vendored text with patches and take no variables.
 """
 
 import argparse

@@ -35,24 +35,22 @@ def sha(data):
 
 
 class Tree:
-    """A vendored release, an overlay and a hosted tools list in a temp folder."""
+    """A vendored release and a hosted tools list in a temp folder."""
 
     def __init__(self, tmp):
         self.base, self.vendor = Path(tmp, "base"), Path(tmp, "vendor")
-        self.upstream_skill = b"---\nname: skill-a\n---\nupstream\n"
         self.vendored = {
-            "skills/skill-a/SKILL.md": self.upstream_skill,
+            "skills/skill-a/SKILL.md": SKILL_MD.replace("meshy-cli@1.2.3", "meshy-cli@1").encode(),
             "skills/skill-a/references/setup.md": b"npm install -g meshy-cli@1\n",
+            "skills/skill-a/references/tools.md": b"Use `make_thing`.\n",
             "skills/skill-a/references/other-host.md": b"Only for another host.\n",
         }
-        self.overlay = {"skill-a/SKILL.md": SKILL_MD.encode(), "_shared/references/tools.md": b"Use `make_thing`.\n"}
         self.spec = {
             "vendor": "upstream",
             "names": ["skill-a"],
-            "overlay": "overlay",
-            "based_on": {"skill-a": sha(self.upstream_skill)},
             "omit": ["references/other-host.md"],
-            "patches": [{"file": "references/setup.md", "old": "meshy-cli@1\n", "new": "meshy-cli@1.2.3\n"}],
+            "patches": [{"file": "SKILL.md", "old": "-g meshy-cli@1`", "new": "-g meshy-cli@1.2.3`"},
+                        {"file": "references/setup.md", "old": "meshy-cli@1\n", "new": "meshy-cli@1.2.3\n"}],
             "hosted_tools": {"list": "tools.json", "other_words": ["task_type"]},
         }
 
@@ -62,8 +60,6 @@ class Tree:
         lock = {"repo": "o/r", "tag": "v1", "commit": "0" * 40, "paths": ["skills/skill-a"],
                 "files": {p: sha(d) for p, d in self.vendored.items()}}
         self._put(self.vendor / "upstream.json", json.dumps(lock).encode())
-        for path, data in self.overlay.items():
-            self._put(self.base / "overlay" / path, data)
         self._put(self.base / "tools.json", json.dumps({"tools": {"make_thing": ["size"]}}).encode())
         return self
 
@@ -84,7 +80,7 @@ class AssembleTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def test_overlay_over_patched_vendored_files(self):
+    def test_the_vendored_files_with_omit_and_patches(self):
         skills = self.tree.write().assemble()
         self.assertEqual(skills["skill-a"], {
             "SKILL.md": SKILL_MD.encode(),
@@ -103,11 +99,6 @@ class AssembleTest(unittest.TestCase):
         Tree._put(self.tree.vendor / "upstream/skills/skill-a/extra.md", b"x")
         with self.assertRaisesRegex(ValueError, "extra.md is not in vendor/upstream.json"):
             self.tree.assemble()
-
-    def test_a_changed_upstream_skill_md_stops_the_build(self):
-        self.tree.spec["based_on"]["skill-a"] = "0" * 64
-        with self.assertRaisesRegex(ValueError, "carry its changes into the overlay"):
-            self.tree.write().assemble()
 
     def test_a_patch_must_match_exactly_once(self):
         for text, count in (("nothing here\n", 0), ("meshy-cli@1\nmeshy-cli@1\n", 2)):
@@ -131,13 +122,8 @@ class AssembleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "patch: no skill has a vendored references/other-host.md"):
             self.tree.write().assemble()
 
-    def test_an_overlay_replaces_only_skill_md(self):
-        self.tree.overlay["skill-a/references/setup.md"] = b"mine\n"
-        with self.assertRaisesRegex(ValueError, "an overlay replaces only SKILL.md"):
-            self.tree.write().assemble()
-
-    def test_the_overlays_text_names_only_hosted_tools(self):
-        self.tree.overlay["_shared/references/tools.md"] = b"Use `make_other_thing`.\n"
+    def test_the_tools_reference_names_only_hosted_tools(self):
+        self.tree.vendored["skills/skill-a/references/tools.md"] = b"Use `make_other_thing`.\n"
         with self.assertRaisesRegex(ValueError, "`make_other_thing` is not a hosted tool"):
             self.tree.write().assemble()
 
@@ -169,7 +155,7 @@ class CheckSkillTest(unittest.TestCase):
     def problems(self, skill_md=SKILL_MD, **extra):
         files = {"SKILL.md": skill_md.encode(), "references/setup.md": b"setup\n", "references/tools.md": b"tools\n",
                  **{k: v.encode() for k, v in extra.items()}}
-        return cli_skills.check_skill("skill-a", files, {"SKILL.md", "references/tools.md"}, self.KNOWN)
+        return cli_skills.check_skill("skill-a", files, self.KNOWN)
 
     def test_the_example_passes(self):
         self.assertEqual(self.problems(), [])
@@ -204,22 +190,27 @@ class CheckSkillTest(unittest.TestCase):
     def test_skill_md_needs_its_routing_section(self):
         self.assertIn("no '## How to run it' section", self.problems(SKILL_MD.replace("## How to run it", "## Routing"))[0])
 
+    def test_a_skill_needs_the_tools_reference(self):
+        files = {"SKILL.md": SKILL_MD.replace(" and [tools](references/tools.md)", "").encode(),
+                 "references/setup.md": b"setup\n"}
+        self.assertEqual(cli_skills.check_skill("skill-a", files, self.KNOWN), ["skill-a/ has no references/tools.md"])
+
 
 class ShippedSkillsTest(unittest.TestCase):
-    def test_the_openai_target_ships_both_skills_with_the_cli_pinned(self):
+    def test_the_openai_target_ships_both_skills_with_one_cli_version(self):
         config = build.render("openai-ai").config
         skills = cli_skills.assemble(config["cli_skills"])
         self.assertEqual(sorted(skills), ["meshy-3d-generation", "meshy-3d-printing"])
+        versions = set()
         for name, files in skills.items():
             with self.subTest(skill=name):
-                self.assertEqual(files["SKILL.md"], (build.BASE / "openai/skills" / name / "SKILL.md").read_bytes())
-                self.assertEqual(files["references/tools.md"],
-                                 (build.BASE / "openai/skills/_shared/references/tools.md").read_bytes())
-                self.assertIn(b"npm install -g meshy-cli@1.1.1\n", files["references/setup.md"])
                 self.assertNotIn("references/hosts/deepseek-harness.md", files)
+                self.assertNotIn("requires", cli_skills.frontmatter(files["SKILL.md"].decode()))
                 for path, data in files.items():
                     self.assertNotIn(b"DSH_MESHY", data, path)
                     self.assertNotRegex(data.decode(), r"\b(Pro|Studio|Enterprise|Premium) (plan|team|account|and Enterprise)", path)
+                    versions.update(re.findall(r"(?:meshy-cli@|install )(\d+\.\d+\.\d+)", data.decode()))
+        self.assertEqual(versions, {"1.2.0"})
 
 
 if __name__ == "__main__":

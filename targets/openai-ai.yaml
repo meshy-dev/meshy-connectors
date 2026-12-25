@@ -5,10 +5,10 @@ layers: [site/ai, host/openai]
 # the complete zip as a new version of the existing plugin: publishing the
 # approved version replaces the live one.
 id: meshy
-version: 1.2.2
+version: 1.3.0
 published: true
 mcp:
   server_key: meshy
 host:
   openai:
-    release_notes: "Corrects instructions in the skills. A rigged character is given a height, and several animations go into one file with a named clip for each. The skills cover making a motion from a video, name the models that remeshing, resizing and texturing do not take and what to do instead, and ask for a four-legged animal standing instead of in a T-pose. A model made with Meshy's hosted tools is no longer called expired when the Meshy CLI cannot find it. When an account does not cover a step, the skills say so and stop, with no link to plans or prices. Instructions for another host are left out. No change to the MCP server."
+    release_notes: "Updates the skills and the Meshy CLI version they install (1.2.0). Game assets, props and face budgets use Meshy's default low-poly model, and the skills price it. A rigged character is given a height, and several animations go into one file with a named clip for each. The skills cover making a motion from a video, name the models that remeshing, resizing and texturing do not take and what to do instead, and ask for a four-legged animal standing instead of in a T-pose. A model made with Meshy's hosted tools is no longer called expired when the Meshy CLI cannot find it. When an account does not cover a step, the skills say so and stop, with no link to plans or prices. Instructions for another host are left out. No change to the MCP server."

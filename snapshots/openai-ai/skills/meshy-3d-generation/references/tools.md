@@ -175,8 +175,9 @@ counts as a download, and give the step that file (`--model-url`), where it take
 2. **Pass a task the step accepts.** The CLI reference for the step says which tasks it takes;
    read it before you choose. Some steps want the generation task, not a later texture result,
    and some refuse smart topology models.
-3. **Get the model's file from the tools, not from the CLI.** A model the tools made gives its
-   files out only through `download_model`: `meshy download` on that task finds no model file.
+3. **Get the model's file from the tools.** `download_model` gives the files of a model the tools
+   made. `meshy download` on that task saves the same file from CLI 1.2.0 on, signed in with a
+   login rather than an API key, and counts as a download too; an older CLI finds no model file.
    When a CLI step needs the file on disk first (counting faces before a UV unwrap, preparing a
    file locally), use the file already saved from `download_model`. When there is none, tell the
    user that the download counts toward the monthly allowance on plans that have one, and call

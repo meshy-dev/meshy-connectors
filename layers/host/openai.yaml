@@ -1,6 +1,6 @@
 # The OpenAI plugin directory, which serves ChatGPT and Codex. The package is the
-# hosted MCP server and Meshy's two CLI skills (cli_skills below), whose added
-# routing sends work to the hosted tools first and to the Meshy CLI for the rest.
+# hosted MCP server and Meshy's two CLI skills (cli_skills below), whose routing
+# sends work to the hosted tools first and to the Meshy CLI for the rest.
 # Field names are those of the portable plugin manifest (agent-plugins.org 1.0.0)
 # and its com.openai extension; exporters/openai.py maps them.
 author: Meshy LLC
@@ -19,29 +19,59 @@ skill: null
 cli_skills:
   vendor: meshy-3d-agent
   names: [meshy-3d-generation, meshy-3d-printing]
-  overlay: openai/skills
-  # The upstream SKILL.md each overlay SKILL.md was written against. When a new
-  # tag changes one, the build stops until the change is carried into the overlay.
-  based_on:
-    meshy-3d-generation: 51d492ccc9d6f8f7ba382790499724b0e5b8cd995d5215610a63eaff82365640
-    meshy-3d-printing: 2b05a3b6ca3a8e1522b1be753a0cc6bb59deb952156e3648cce4501b92961f8d
   # Another host's instructions, which never apply in ChatGPT or Codex.
   omit: [references/hosts/deepseek-harness.md]
+  # Drop a patch once the vendored release carries its change.
   patches:
-    # The directory's skill check reports an install by version range as code from
-    # a mutable source, so this package installs one exact CLI version.
+    # One exact CLI version: the directory's skill check reports an install by
+    # version range as code from a mutable source.
+    - file: SKILL.md
+      old: (npm install -g meshy-cli@1), with its meshy-cli skill
+      new: (npm install -g meshy-cli@1.2.0), with the meshy-cli skill it ships
+    - file: SKILL.md
+      old: install the CLI (`npm install -g meshy-cli@1`)
+      new: install the CLI (`npm install -g meshy-cli@1.2.0`)
     - file: references/setup.md
       old: "npm install -g meshy-cli@1\n"
-      new: "npm install -g meshy-cli@1.1.1\n"
+      new: "npm install -g meshy-cli@1.2.0\n"
     - file: references/setup.md
       old: install the newest 1.x without asking
-      new: install 1.1.1 without asking
-    # The omitted host reference's pointer.
+      new: install 1.2.0 without asking
+    - file: references/setup.md
+      old: --package=meshy-cli@1.1.1
+      new: --package=meshy-cli@1.2.0
+    # An exact version goes stale, so the skill looks for a newer one. This also
+    # takes out the omitted host reference's pointer.
+    - file: SKILL.md
+      old: |-
+        skill says. When the environment variable `DSH_MESHY_CLI` is set, follow
+        [DeepSeek Harness](references/hosts/deepseek-harness.md) instead of this paragraph.
+      new: |-
+        skill says.
+
+        **Keep the CLI current.** An older CLI lacks commands these references use. A version before
+        1.1.1 is upgraded before anything else, not worked around; say which version it replaced. Once
+        per conversation, unless you installed it just now, also look for a newer 1.x release
+        (`npm view meshy-cli@1 version --json`; the last entry is the newest). When there is one,
+        recommend it to the user in one line with its command, `npm install -g meshy-cli@VERSION`, and
+        run that when they agree. Do not hold the job for the answer.
     - file: references/setup.md
       old: |+
         When the environment variable `DSH_MESHY_CLI` is set, follow
         [DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
 
+      new: ""
+    # The package does not ship the meshy-cli skill, which the CLI carries, and
+    # works without the meshy command where only the hosted tools are there.
+    - file: SKILL.md
+      old: |
+        metadata:
+          requires:
+            bins: ["meshy"]
+            skills: ["meshy-cli"]
+      new: ""
+    - file: SKILL.md
+      old: " Builds on the meshy-cli skill: installing, signing in to and troubleshooting the Meshy CLI itself belong to meshy-cli, not to this skill."
       new: ""
     # OpenAI's directory allows no plan to buy, upgrade or pricing link; the
     # exporter refuses a package that holds one.
@@ -76,15 +106,86 @@ cli_skills:
            names for the credits of every task (read it, do not link it to the user), for everything else —
     - file: references/delivery.md
       old: |-
-        other than the default is in its *Texture models* table; the page is also served as
+        (Meshy N1 on Meshy T3 Preview is the row with `topology: "triangle"`); the page is also served as
            Markdown at <https://docs.meshy.ai/api/pricing.md>.
-      new: other than the default is in its *Texture models* table.
+      new: |-
+        (Meshy N1 on Meshy T3 Preview is the row with `topology: "triangle"`).
     - file: references/delivery.md
       old: say that the exact price is unknown and give the source to check.
       new: say that the exact price is unknown.
     - file: references/delivery.md
       old: and point at the account page rather than retrying.
       new: and stop there rather than retrying.
+    - file: references/tools.md
+      old: |-
+        even when a tool's
+          text does.
+      new: |-
+        even when a tool's
+          text or a hint of the CLI does.
+    # What the hosted tools need that the release does not say yet.
+    - file: references/tools.md
+      old: "| Texture an untextured model, or a model file the user has |"
+      new: "| Texture an untextured model, or a model file the user has; not a model that already has a texture |"
+    - file: references/tools.md
+      old: "| Another face count or topology, one LOD level per call |"
+      new: "| Another face count or topology, one LOD level per call; not for a Meshy T3 model or a mesh that kept its native quads |"
+    - file: references/tools.md
+      old: "| Animate a rigged character, or make a motion from words | `list_animations` and `animate_model`; `text_to_motion` |"
+      new: "| Animate a rigged character, or make a motion from words or from a video | `list_animations` and `animate_model`; `text_to_motion`; `video_to_motion`, where the host lists it |"
+    - file: references/tools.md
+      old: "| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` |"
+      new: "| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` with their public links (`image_urls`), or with `image_upload_ids` from `create_upload`: it takes no picture attached in the host. When neither can be had, `image_to_3d` with the clearest picture, and say that the others were not used |"
+    - file: references/tools.md
+      old: "Make it with `pose_mode` t-pose, then `check_rigging` and `rig_model` with the `animation_type` it gives; then `animate_model` |"
+      new: "Make it with `pose_mode` t-pose (a humanoid; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, a `height_meters` (below), and `include_fingers` for a humanoid whose hands must move; then `animate_model` |\n| A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |"
+    - file: references/tools.md
+      old: "| `texture_model` with its `task_id` |"
+      new: "| `texture_model` with its `task_id` |\n| A new look for a model that already has a texture | `texture_model` refuses it. One that `text_to_3d_refine` textured still has its untextured `text_to_3d_preview` task: texture that one. Any other made with these tools or the API: `meshy retexture create --input-task-id` on the CLI (*Continuing on the CLI*). One made on the Meshy website, whose ID the CLI refuses, or any of them where the CLI cannot be had: save its GLB with `download_model`, which counts as a download, send that file with `create_upload`, and give `texture_model` its `model_upload_id`. Where no file can be saved and sent either, say that it is not available here |"
+    - file: references/tools.md
+      old: "once per level; never generate it again |"
+      new: "once per level; never generate it again. It refuses a Meshy T3 model (what `meshy-smart-topology-latest` makes today) and a mesh that kept its native quads: remesh that model's saved GLB on the CLI (`meshy remesh create --model-url`). Without a terminal, only a new generation with its own `target_polycount` gives another level: say so, with its price |"
+    - file: references/tools.md
+      old: "| `resize_model` once the model succeeded |"
+      new: "| `resize_model` once the model succeeded; it does not take a model made on the Meshy website: give that one's saved GLB to `meshy resize create --model-url` on the CLI |"
+    - file: references/tools.md
+      old: "- A prompt describes one object:"
+      new: |-
+        - A rig needs a height. Pass `height_meters` to `rig_model`: the height the user gave, else a
+          believable one for the character (about 1.7 for an adult), named as your assumption in the
+          hand-over. Do so although the parameter's description says to leave it out: without it the
+          model keeps the size it was generated at.
+        - Several actions for one character go into one `animate_model` call, up to 10 `action_ids`: the
+          result is one file with a separately named clip for each action, charged per action. One file
+          that can walk and run is that call with the library's walk and run actions, not the two
+          animations a rig brings, which are separate files.
+        - A prompt describes one object:
+    # A model made on the Meshy website is in the tools' lists, but it is no task
+    # of the API's, which the CLI works with.
+    - file: references/tools.md
+      old: "accept a Meshy task only and refuse a model file.\n"
+      new: |
+        accept a Meshy task only and refuse a model file.
+
+        A model made on the Meshy website is different, though the tools list it too: the CLI answers
+        `not_found` for its ID, and its steps refuse the ID. Save its GLB with `download_model`, which
+        counts as a download, and give the step that file (`--model-url`), where it takes one.
+    - file: references/tools.md
+      old: |-
+        - The tools still find it: the CLI is signed in somewhere else. Ask the user to sign the CLI
+      new: |-
+        - The tools still find it: the model was made on the Meshy website (above), or the CLI is
+             signed in somewhere else. When you cannot tell, ask the user where they made the model.
+             For a CLI signed in somewhere else, ask the user to sign the CLI
+    # Since CLI 1.2.0 a login downloads the file of such a model too.
+    - file: references/tools.md
+      old: |-
+        3. **Get the model's file from the tools, not from the CLI.** A model the tools made gives its
+           files out only through `download_model`: `meshy download` on that task finds no model file.
+      new: |-
+        3. **Get the model's file from the tools.** `download_model` gives the files of a model the tools
+           made. `meshy download` on that task saves the same file from CLI 1.2.0 on, signed in with a
+           login rather than an API key, and counts as a download too; an older CLI finds no model file.
     # A model the hosted tools made stays in the account.
     - file: references/delivery.md
       old: |-
