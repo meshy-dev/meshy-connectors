@@ -1,12 +1,14 @@
-"""Kimi Plugin package: kimi.plugin.json, the other language's locale file and the skill.
+"""Kimi Plugin package: kimi.plugin.json, the locale files and the skill.
 
 Field names, paths and limits are those of Kimi's plugin manifest schema
 (statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json) and the packages in
 Kimi's own catalog (Cloudflare and Supabase 0.1.14), 2026-12. The interface is
 written in one language and locales/ holds a complete translation into the
-other. Kimi takes the icon as a public URL only, so the package carries no
-image. mcpServers' auth is not in the schema; Kimi's own packages set it to
-oauth for a server Kimi signs users in to.
+other; the Chinese file is there even when Chinese is the default, since Kimi's
+Chinese interface showed other texts without it. Kimi takes the icon as a
+public URL only, so the package carries no image. mcpServers' auth is not in
+the schema; Kimi's own packages set it to oauth for a server Kimi signs users
+in to.
 """
 
 import json
@@ -68,14 +70,15 @@ def export(config, sources):
     manifest["interface"]["mcpOverrides"][mcp["server_key"]]["iconUrl"] = kimi["icon_url"]
     return {
         "kimi.plugin.json": _json(manifest),
-        f"locales/{LOCALES[other]}.json": _json(_texts(config, kimi, other)),
+        **{f"locales/{LOCALES[language]}.json": _json(_texts(config, kimi, language))
+           for language in sorted({other, "zh"})},
         f"skills/{config['skill']['name']}/SKILL.md": sources["skill"].encode(),
     }
 
 
 def _texts(config, kimi, language):
     # Every text the interface shows, in one language: the manifest's in its
-    # default language, the locale file's in the other.
+    # default language, each locale file's in its own.
     return {
         "displayName": config["display_name"][language],
         "shortDescription": kimi["short_description"][language],

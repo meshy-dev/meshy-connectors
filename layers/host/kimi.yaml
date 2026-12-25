@@ -3,12 +3,11 @@
 # Kimi renders no model cards, so the server lists neither show_model nor
 # open_meshy_studio.
 #
-# Both packages are written in English with a complete Chinese translation in
-# locales/zh-CN.json. Of such a package Kimi's Chinese interface showed the
-# tagline and the skill's name and description from that file; of one written
-# in Chinese, as kimi-cn was, it showed the detail text and the skill's own
-# frontmatter instead (Kimi Work, 2026-12-25), so the two, one text, looked
-# like two.
+# Both packages carry the same texts in both languages. The default language is
+# English here and Chinese in kimi-cn. Both ship locales/zh-CN.json: with that
+# file Kimi's Chinese interface showed the tagline and the skill's name and
+# description; of kimi-cn without it, the detail text and the skill's own
+# frontmatter (Kimi Work, 2026-12-25).
 host:
   ui_cards: false
   kimi:
