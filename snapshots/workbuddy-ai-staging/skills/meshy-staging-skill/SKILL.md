@@ -21,7 +21,7 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 | `text_to_3d_refine` | 第二步：给成功的 `text_to_3d_preview` 模型上贴图 |
 | `image_to_3d` | 用一张图片生成 3D 模型 |
 | `multi_image_to_3d` | 用同一个物体 2～4 个角度的图片生成 3D 模型，正面那张放第一，比一张图更接近实物 |
-| `texture_model` | 给用户没有贴图的模型（`texturable` 为 true）或上传的模型文件上贴图，按文字描述或参考图；已经有贴图的任务会被拒绝，文字生成的模型可以改为给它的 `text_to_3d_preview` 任务重新上贴图 |
+| `texture_model` | 给用户没有贴图的模型（`texturable` 为 true）或上传的模型文件上贴图，按文字描述或参考图；已经有贴图的任务会被拒绝，见“注意事项” |
 | `remesh_model` | 把已有模型改成指定的面数和拓扑（三角面或四边面），保留贴图；不接受 Meshy T3 模型和保留了原生四边面的模型，见“注意事项” |
 | `resize_model` | 把模型缩放到用户给的真实尺寸（单位是米），原点在底部或中心；除浮雕外，生成类工具都不收尺寸，等模型成功后再调用 |
 | `image_to_relief` | 用一张照片生成浮雕，用于 3D 打印、激光雕刻或 CNC 加工；其他工具（比如贴图）不接受浮雕 |
@@ -72,7 +72,8 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - 一个角色要几个动作时（比如能走也能跑），把这些 `action_ids` 放在同一次 `animate_model` 里：得到一个文件，里面每个动作各是一段单独命名的动画，不是首尾相接的一段；积分按动作数算。
 - 有面数预算时（比如游戏引擎），生成时就选低面数模型（smart topology），用 `target_polycount` 设面数，不要先做高面数模型再用 `remesh_model` 降下来。
 - Meshy T3 模型（`meshy-smart-topology-latest` 现在用的就是它）和保留了原生四边面的模型不能 `remesh_model`：要别的面数或几级 LOD，就每一级用各自的 `target_polycount` 重新生成，每次都是一次新的付费生成。
-- 真实存在的物体，用户没给尺寸时，生成时把 `auto_size` 设为 true，让 Meshy 估计真实高度；用户给了尺寸就不传，模型成功后用 `resize_model`。
+- 给已经有贴图的模型换贴图：用 `text_to_3d_refine` 上过贴图的，改为给它的 `text_to_3d_preview` 任务上贴图；其他的，在能保存和上传文件的宿主里，用 `download_model` 下载它的 GLB，用 `create_upload` 上传，再把 `upload_id` 作为 `model_upload_id` 传给 `texture_model`；宿主做不到时，告诉用户这里换不了。
+- 真实存在的物体，用户没给尺寸时，生成时把 `auto_size` 设为 true，让 Meshy 估计真实高度；文字生成分两步，每步只看自己收到的 `auto_size`，上贴图时 `text_to_3d_refine` 也要传；用户给了尺寸就不传，模型成功后用 `resize_model`。
 - 这些工具不能检查或修复可打印性、拆分模型、做多色 3MF、展 UV。没有工具这样说过，就不要说模型“可以打印”；要打印时给用户 STL 或 3MF 文件，建议先在切片软件里检查。
 - 每次新的生成用一个新的随机 UUID 作为 `request_id`，只有重试同一次调用时才复用。生成还在进行或结果不明时，不要换新的 `request_id` 重发：原来的可能还会完成，重发会再扣一次积分，必须先征得用户明确同意。
 - `download_model` 会计入用户套餐的下载次数（有上限的套餐）。调用前告诉用户会用掉一次、还剩几次，`get_task` 对这个模型的结果里有；套餐下载不了这个模型时，`get_task` 也会说明。
