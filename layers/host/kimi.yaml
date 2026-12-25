@@ -22,9 +22,10 @@ host:
     skill_display_name:
       zh: Meshy 3D 创作
       en: Meshy 3D Creation
+    # What the skill can do, on the one line Kimi shows before cutting it off.
     skill_description:
-      zh: 按 Meshy 的工具定义完成生成 3D、贴图、绑骨动画和下载，生成前先看余额和价格
-      en: Follows Meshy's tool definitions to generate, texture, rig, animate and download, and checks credits before generating
+      zh: 文生 3D、图生 3D、贴图、绑骨和动画、改面数、3D 打印浮雕，查积分余额和下载模型
+      en: Text to 3D, image to 3D, texturing, rigging and animation, remeshing and reliefs for 3D printing, plus credit balance and model downloads
     keywords: [meshy, 3d, 3d-model, text-to-3d, image-to-3d, texturing, rigging, animation, 3d-printing, glb, fbx, 3D 模型, 3D 生成]
     brand_color:
       light: "#4C8700"

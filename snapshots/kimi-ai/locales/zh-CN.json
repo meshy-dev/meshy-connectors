@@ -17,7 +17,7 @@
   "skillOverrides": {
     "meshy-skill": {
       "displayName": "Meshy 3D 创作",
-      "description": "按 Meshy 的工具定义完成生成 3D、贴图、绑骨动画和下载，生成前先看余额和价格"
+      "description": "文生 3D、图生 3D、贴图、绑骨和动画、改面数、3D 打印浮雕，查积分余额和下载模型"
     }
   }
 }

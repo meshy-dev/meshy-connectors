@@ -43,7 +43,7 @@
     "skillOverrides": {
       "meshy-3d-skill": {
         "displayName": "Meshy 3D Creation",
-        "description": "Follows Meshy's tool definitions to generate, texture, rig, animate and download, and checks credits before generating"
+        "description": "Text to 3D, image to 3D, texturing, rigging and animation, remeshing and reliefs for 3D printing, plus credit balance and model downloads"
       }
     },
     "websiteURL": "https://meshy.cn",
