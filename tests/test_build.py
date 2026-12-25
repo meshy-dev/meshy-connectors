@@ -127,6 +127,13 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
 
+    def test_the_skill_carries_the_packages_version(self):
+        for target in ("workbuddy-cn", "minimax-ai", "kimi-ai"):
+            rendered = build.render(target)
+            skill = rendered.files[f"skills/{rendered.config['skill']['name']}/SKILL.md"].decode()
+            with self.subTest(target=target):
+                self.assertEqual(cli_skills.frontmatter(skill)["version"], rendered.config["version"])
+
     def test_the_skill_names_only_hosted_tools(self):
         known = cli_skills.known_words(build.load_yaml(build.BASE / "connector.yaml")["skill"]["hosted_tools"])
         text = (build.BASE / "skill/SKILL.md").read_text()
@@ -146,8 +153,10 @@ class TargetsTest(unittest.TestCase):
     def test_the_kimi_packages_carry_one_set_of_texts(self):
         # The same texts in both languages; only the default language differs.
         def package(target, name):
+            rendered = build.render(target)
             files = {path: content.decode().replace(f'"{name}": {{', '"<name>": {').replace(f"{name}-skill", "<name>-skill")
-                     for path, content in build.render(target).files.items()}
+                     .replace(f"\nversion: {rendered.config['version']}\n", "\nversion: <version>\n")
+                     for path, content in rendered.files.items()}
             interface = json.loads(files["kimi.plugin.json"])["interface"]
             for server in interface["mcpOverrides"].values():
                 del server["iconUrl"]
