@@ -219,6 +219,7 @@ class ShippedSkillsTest(unittest.TestCase):
                 self.assertNotIn("references/hosts/deepseek-harness.md", files)
                 for path, data in files.items():
                     self.assertNotIn(b"DSH_MESHY", data, path)
+                    self.assertNotRegex(data.decode(), r"\b(Pro|Studio|Enterprise|Premium) (plan|team|account|and Enterprise)", path)
 
 
 if __name__ == "__main__":

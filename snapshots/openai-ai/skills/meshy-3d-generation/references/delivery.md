@@ -38,8 +38,8 @@ stage neither source covers — say that the exact price is unknown.
 
 The real number arrives afterwards: `consumed_credits` on the finished task. Report it when it
 is present, and report it as unknown when it is not. Never assume zero. A task that ends
-`FAILED` is refunded. Studio and Enterprise
-teams can also list finished tasks with their charges through the free `meshy usage tasks list` (Creative Lab and
+`FAILED` is refunded. Some team accounts
+can also list finished tasks with their charges through the free `meshy usage tasks list` (Creative Lab and
 canceled tasks are not listed); any other account gets a permission error there, which says nothing about the job.
 
 Before starting, know whether the balance can cover the plan. `result.balance` is what can be
