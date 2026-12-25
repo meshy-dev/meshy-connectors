@@ -2,7 +2,7 @@ exporter: workbuddy
 layers: [site/ai, host/workbuddy]
 
 id: meshy
-version: 0.1.5
+version: 0.1.6
 published: true
 display_name:
   zh: Meshy AI
