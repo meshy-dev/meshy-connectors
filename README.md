@@ -58,6 +58,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/sync_vendor.py --check  # vendor/ against its pinned tag, over the network
 ```
 
+The tests and the two `--check` commands also run on every pull request and on every push to `main` (`.github/workflows/check.yml`).
+
 `dist/` (not committed) holds the zips, `SHA256SUMS` and `build-report.json`: the source commit, and per target its layers, version, zip digest, every file's digest and the overrides. The same tree zips to the same bytes.
 
 ## Changing a package
@@ -79,7 +81,7 @@ Once a target is `published: true`, its `id`, `mcp.server_key` and skill names s
 
 ## Not here yet
 
-- CI: snapshots, `vendor/` against its tag, the skill's tool names against each site's hosted `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
+- More CI: the hosted tool list against each site's `tools/list`, frozen identities, version bumps, no internal hosts in public packages.
 - One hosted-MCP skill merged from today's WorkBuddy, GPT and Kimi texts. `base/skill/SKILL.md` is WorkBuddy's 0.1.1 skill plus the tools added since; the OpenAI package's is `base/openai/skills/_shared/references/tools.md`.
 - `minimax-cn`, the China region's MiniMax package.
 - The submodule in meshy-integrations.
