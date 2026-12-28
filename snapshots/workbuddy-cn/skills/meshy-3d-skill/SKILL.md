@@ -57,7 +57,7 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - **文字生成 3D**：`text_to_3d_preview` → 用 `get_task` 等它成功 → `text_to_3d_refine` 上贴图 → 再用 `get_task` 等它成功。
 - **图片生成 3D**：一张图用 `image_to_3d`；同一个物体有 2～4 张不同角度的照片用 `multi_image_to_3d`。图片在用户电脑上而宿主附带不了，先用 `create_upload`。
 - **先出图再出模型**：`text_to_image` → 成功后把其中一张图片链接作为 `image_url` 传给 `image_to_3d`。
-- **游戏角色动画**：生成人形角色时把 `pose_mode` 设为 `t-pose`；四足动物不传 `pose_mode`，在描述或参考图里要求它四条腿站立 → `check_rigging` → 按它给的 `animation_type` 调 `rig_model`，并传 `height_meters`（超过 30 万面先用 `remesh_model` 降面）→ `list_animations` 找动作（四足骨架传 `rig_type` 为 `quadruped`），人形角色没有合适的动作时用 `text_to_motion` 生成，或用 `video_to_motion` 照视频生成 → `animate_model`。每一步都用 `get_task` 等上一步成功。
+- **游戏角色动画**：生成人形角色时把 `pose_mode` 设为 `t-pose`（需要手指动时选三角面模型）；四足动物不传 `pose_mode`，在描述或参考图里要求它四条腿站立 → `check_rigging` → 按它给的 `animation_type` 调 `rig_model`（超过 30 万面先用 `remesh_model` 降面；尺寸与手指限制见“注意事项”）→ `list_animations` 找动作（四足骨架传 `rig_type` 为 `quadruped`），人形角色没有合适的动作时用 `text_to_motion` 生成，或用 `video_to_motion` 照视频生成 → `animate_model`。每一步都用 `get_task` 等上一步成功。
 - **3D 打印浮雕**：`image_to_relief`，要 3D 打印时在 `target_formats` 里加 `stl`，成功后用 `download_model` 下载。
 - **上传文件**：`create_upload` 拿到上传地址 → 15 分钟内按返回的请求头用 HTTP PUT 上传文件 → 24 小时内把 `upload_id` 传给生成工具。
 - **展示结果**：创建类工具返回新任务后（包括 `texture_model` 和 `text_to_3d_refine`），有 `show_model` 时用它展示一次，同一个任务只调一次，之后查状态用 `get_task`；没有 `show_model` 时，等 `get_task` 成功后把缩略图和下载方式告诉用户。
@@ -68,10 +68,11 @@ Meshy 的生成都是异步任务：创建类工具立即返回任务 ID，用 `
 - 不问用户选哪个模型、多少面或其他设置：按用途选，用途和对应的模型、积分以服务器说明为准。对话里看不出模型做什么用、用户也没交给你定时，先用一句话问用途，等用户回答后再生成。
 - 生成会消耗积分。生成前用 `get_balance` 看余额和价格，再用一句话告诉用户这次用什么模型、花多少积分（先生成的参考图也算在内）；余额不足时告诉用户，不要反复重试。
 - 用户的套餐可能只能看模型、不能下载：`get_balance` 显示是免费套餐时，生成前先说明，能不能下载由 Meshy 按模型决定，保存文件可能需要付费套餐或额外的下载次数。
-- 绑骨时传 `height_meters`，不传的话模型保持原来的大小，往往不是真实身高：用户说了身高就用用户的，没说就按角色取一个可信的（成年人约 1.7），并告诉用户这是你假设的。工具说明写着用户没说就不填，这里仍然要填。
+- 只给已有角色绑骨且用户没要求改尺寸时，不要传 `height_meters`，以保留模型原有尺寸；只有用户明确要求调整身高时再传。如果是本次新生成的角色（初始尺寸任意），按用户要求的身高传 `height_meters`，没说但用途需要真实身高时再按角色取一个可信值（成年人约 1.7），并告诉用户这是你假设的。
+- 人形角色需要手指动（`include_fingers`）时，四边面模型（包括 Meshy T3 默认生成的四边面）会被 `rig_model` 拒绝：新生成时选三角面模型；对已有的四边面模型，先向用户说明限制，不要静默去掉 `include_fingers` 或自行付费转面/重做，问用户是改为不带手指绑骨，还是另行同意付费转为三角面（仅支持 `remesh_model` 的模型）后再绑。
 - 一个角色要几个动作时（比如能走也能跑），把这些 `action_ids` 放在同一次 `animate_model` 里：得到一个文件，里面每个动作各是一段单独命名的动画，不是首尾相接的一段；积分按动作数算。
 - 有面数预算时（比如游戏引擎），生成时就选低面数模型（smart topology），用 `target_polycount` 设面数，不要先做高面数模型再用 `remesh_model` 降下来。
-- Meshy T3 模型（`meshy-smart-topology-latest` 现在用的就是它）和保留了原生四边面的模型不能 `remesh_model`：要别的面数或几级 LOD，就每一级用各自的 `target_polycount` 重新生成，每次都是一次新的付费生成。
+- 已有模型的 LOD 必须基于同一资产做受支持的简化（`remesh_model`）。Meshy T3 模型（`meshy-smart-topology-latest` 现在用的就是它）和保留了原生四边面的模型不能 `remesh_model`：这里无法直接简化这类已有模型，不能自动重新生成冒充 LOD（用 `target_polycount` 重新生成得到的是另一个模型，不是同一资产的低模）；向用户说明限制，只有在用户明确要求并同意新费用时，才作为新的替代模型重新生成。
 - 给已经有贴图的模型换贴图：用 `text_to_3d_refine` 上过贴图的，改为给它的 `text_to_3d_preview` 任务上贴图；其他的，在能保存和上传文件的宿主里，用 `download_model` 下载它的 GLB，用 `create_upload` 上传，再把 `upload_id` 作为 `model_upload_id` 传给 `texture_model`；宿主做不到时，告诉用户这里换不了。
 - 真实存在的物体，用户没给尺寸时，生成时把 `auto_size` 设为 true，让 Meshy 估计真实高度；文字生成分两步，每步只看自己收到的 `auto_size`，上贴图时 `text_to_3d_refine` 也要传；用户给了尺寸就不传，模型成功后用 `resize_model`。
 - 这些工具不能检查或修复可打印性、拆分模型、做多色 3MF、展 UV。没有工具这样说过，就不要说模型“可以打印”；要打印时给用户 STL 或 3MF 文件，建议先在切片软件里检查。
