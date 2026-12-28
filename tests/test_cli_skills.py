@@ -212,6 +212,27 @@ class ShippedSkillsTest(unittest.TestCase):
                     versions.update(re.findall(r"(?:meshy-cli@|install )(\d+\.\d+\.\d+)", data.decode()))
         self.assertEqual(versions, {"1.2.0"})
 
+    def test_openai_tools_guard_website_billing_lod_fingers_and_existing_rig_height(self):
+        config = build.render("openai-ai").config
+        skills = cli_skills.assemble(config["cli_skills"])
+        for name, files in skills.items():
+            tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
+            with self.subTest(skill=name):
+                # Item 1: website model not_found cannot verify CLI billing identity before paid --model-url steps.
+                self.assertIn("meshy auth status --format json", tools_md)
+                self.assertIn("never `--show-token`", tools_md)
+                self.assertIn("cannot confirm that the CLI uses the same account", tools_md)
+                self.assertIn("confirm the CLI billing account first", tools_md)
+                # Item 2: include_fingers is rejected on quad meshes; do not silently drop or auto-charge.
+                self.assertIn("refuses `include_fingers` on quad meshes", tools_md)
+                self.assertIn("do not silently drop `include_fingers`", tools_md)
+                # Item 3: do not claim fresh generation produces another LOD level of an existing model.
+                self.assertNotIn("only a new generation with its own `target_polycount` gives another level", tools_md)
+                self.assertIn("makes a different asset, not an LOD of this model", tools_md)
+                # Item 4: preserve existing character size unless height change is requested.
+                self.assertNotIn("Do so although the parameter's description says to leave it out", tools_md)
+                self.assertIn("Leave `height_meters` out when only rigging an existing character", tools_md)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -139,6 +139,17 @@ class TargetsTest(unittest.TestCase):
         text = (build.BASE / "skill/SKILL.md").read_text()
         self.assertEqual(cli_skills.unknown_words(text, known), [])
 
+    def test_hosted_skill_guards_lod_fingers_and_existing_rig_height(self):
+        text = (build.BASE / "skill/SKILL.md").read_text()
+        # Item 3: do not regenerate a replacement model as an LOD for an existing T3/quad model.
+        self.assertNotIn("每一级用各自的 `target_polycount` 重新生成", text)
+        self.assertIn("不能自动重新生成冒充 LOD", text)
+        # Item 2: quad + include_fingers incompatibility must not silently drop fingers or auto-charge.
+        self.assertIn("不要静默去掉 `include_fingers`", text)
+        # Item 4: preserve existing character dimensions when only rigging unless height change is requested.
+        self.assertNotIn("工具说明写着用户没说就不填，这里仍然要填", text)
+        self.assertIn("只给已有角色绑骨且用户没要求改尺寸时，不要传 `height_meters`", text)
+
     def test_the_build_stops_when_the_skill_names_an_unknown_tool(self):
         real = build.read_base
 
