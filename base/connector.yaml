@@ -28,6 +28,11 @@ skill:
   # so meshy gets meshy-skill and meshy-3d gets meshy-3d-skill.
   name: "{{ mcp.server_key }}-skill"
   source: skill/SKILL.md
+  # The build stops when the skill names a tool or parameter this list lacks.
+  hosted_tools:
+    list: hosted-tools/mcp.meshy.ai.json
+    # Named in the skill but neither a tool nor a parameter: fields of tool results.
+    other_words: [texturable, upload_id]
 
 mcp:
   transport: streamable-http

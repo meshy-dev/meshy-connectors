@@ -10,7 +10,7 @@ A target is base/connector.yaml, then its layers in site, host, env order, then
 the target file itself. Objects merge key by key, arrays replace, and null
 deletes a key. Setting a key to the value it already has is an error. Variables
 ({{ a.b }}) expand after the merge, in the config and in the skill text. The
-CLI skills (cli_skills) are vendored text with an overlay and take no variables.
+CLI skills (cli_skills) are vendored text with patches and take no variables.
 """
 
 import argparse
@@ -199,7 +199,11 @@ def render(name):
 
     sources = {"icon": read_base(config["assets"]["icon"])}
     if "skill" in config:
-        sources["skill"] = expand_text(read_base(config["skill"]["source"]).decode(), config)
+        skill = config["skill"]
+        sources["skill"] = expand_text(read_base(skill["source"]).decode(), config)
+        unknown = cli_skills.unknown_words(sources["skill"], cli_skills.known_words(skill["hosted_tools"], BASE))
+        if unknown:
+            raise BuildError(f"base/{skill['source']}:\n  " + "\n  ".join(unknown))
     if "license" in config["assets"]:
         sources["license"] = read_base(config["assets"]["license"])
     if "cli_skills" in config:

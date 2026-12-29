@@ -4,10 +4,12 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build  # noqa: E402
+import cli_skills  # noqa: E402
 
 
 class MergeTest(unittest.TestCase):
@@ -125,11 +127,47 @@ class TargetsTest(unittest.TestCase):
         self.assertIn("skills/meshy-3d-skill/SKILL.md", build.render("kimi-cn").files)
         self.assertIn("skills/meshy-skill/SKILL.md", build.render("kimi-ai").files)
 
+    def test_the_skill_carries_the_packages_version(self):
+        for target in ("workbuddy-cn", "minimax-ai", "kimi-ai"):
+            rendered = build.render(target)
+            skill = rendered.files[f"skills/{rendered.config['skill']['name']}/SKILL.md"].decode()
+            with self.subTest(target=target):
+                self.assertEqual(cli_skills.frontmatter(skill)["version"], rendered.config["version"])
+
+    def test_the_skill_names_only_hosted_tools(self):
+        known = cli_skills.known_words(build.load_yaml(build.BASE / "connector.yaml")["skill"]["hosted_tools"])
+        text = (build.BASE / "skill/SKILL.md").read_text()
+        self.assertEqual(cli_skills.unknown_words(text, known), [])
+
+    def test_hosted_skill_guards_lod_fingers_and_existing_rig_height(self):
+        text = (build.BASE / "skill/SKILL.md").read_text()
+        # Item 3: do not regenerate a replacement model as an LOD for an existing T3/quad model.
+        self.assertNotIn("每一级用各自的 `target_polycount` 重新生成", text)
+        self.assertIn("不能自动重新生成冒充 LOD", text)
+        # Item 2: quad + include_fingers incompatibility must not silently drop fingers or auto-charge.
+        self.assertIn("不要静默去掉 `include_fingers`", text)
+        # Item 4: preserve existing character dimensions when only rigging unless height change is requested.
+        self.assertNotIn("工具说明写着用户没说就不填，这里仍然要填", text)
+        self.assertIn("只给已有角色绑骨且用户没要求改尺寸时，不要传 `height_meters`", text)
+
+    def test_the_build_stops_when_the_skill_names_an_unknown_tool(self):
+        real = build.read_base
+
+        def with_a_made_up_tool(relative):
+            text = real(relative)
+            return text + b"\n`make_other_thing`\n" if relative == "skill/SKILL.md" else text
+
+        with mock.patch.object(build, "read_base", with_a_made_up_tool):
+            with self.assertRaisesRegex(build.BuildError, "`make_other_thing` is not a hosted tool"):
+                build.render("workbuddy-cn")
+
     def test_the_kimi_packages_carry_one_set_of_texts(self):
         # The same texts in both languages; only the default language differs.
         def package(target, name):
+            rendered = build.render(target)
             files = {path: content.decode().replace(f'"{name}": {{', '"<name>": {').replace(f"{name}-skill", "<name>-skill")
-                     for path, content in build.render(target).files.items()}
+                     .replace(f"\nversion: {rendered.config['version']}\n", "\nversion: <version>\n")
+                     for path, content in rendered.files.items()}
             interface = json.loads(files["kimi.plugin.json"])["interface"]
             for server in interface["mcpOverrides"].values():
                 del server["iconUrl"]
@@ -440,6 +478,15 @@ class OpenAIExporterTest(unittest.TestCase):
         for message, (config, sources) in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config, sources)
+
+    def test_a_plan_to_buy_or_a_pricing_link_is_refused(self):
+        for text in ("See https://www.meshy.ai/pricing.", "https://www.meshy.ai/settings/subscription?x=1", "It needs a Paid plan."):
+            skills = {"skill-a": {"SKILL.md": b"skill", "references/x.md": text.encode()}}
+            with self.subTest(text), self.assertRaisesRegex(ValueError, "skills/skill-a/references/x.md holds"):
+                self.export(sources=dict(self.SOURCES, cli_skills=skills))
+        notes = dict(self.CONFIG["host"]["openai"], release_notes="Now on every paid plan.")
+        with self.assertRaisesRegex(ValueError, "plugin.json holds 'paid plan'"):
+            self.export(dict(self.CONFIG, host={"ui_cards": True, "openai": notes}))
 
 
 class ZipTest(unittest.TestCase):

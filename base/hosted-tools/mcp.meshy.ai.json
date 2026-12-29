@@ -1,5 +1,5 @@
 {
-  "source": "tools/list of https://mcp.meshy.ai/mcp (production), 2026-12-14: each tool's name and the names of its input parameters.",
+  "source": "tools/list of https://mcp.meshy.ai/mcp (production), 2026-12-14: each tool's name and the names of its input parameters. The video_to_motion entry was added by hand on 2026-12-25, not read from tools/list; take the whole list again from the server at the next update.",
   "tools": {
     "animate_model": [
       "action_ids",
@@ -192,6 +192,10 @@
       "texture_image_urls",
       "texture_prompt",
       "texture_resolution"
+    ],
+    "video_to_motion": [
+      "request_id",
+      "video_url"
     ]
   }
 }

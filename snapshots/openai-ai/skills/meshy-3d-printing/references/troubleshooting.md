@@ -40,10 +40,14 @@ generic retry loops to creates, repairs, conversions or whole multi-step pipelin
 
 Exit 9 with `error.details.code: "plan_upgrade_required"` is the plan, not the balance: credits
 do not lift it. On an image create that used `nano-banana-pro`, or `--pose-mode` on a
-nano-banana model, which need a Pro plan or above, offer `gpt-image-2-5-flare` with its price
+nano-banana model, which not every plan has, offer `gpt-image-2-5-flare` with its price
 and submit it only when the user agrees to that model ([delivery.md](delivery.md), *Cost*).
-Otherwise, or if that create gets the same code, tell the user that creating tasks needs a paid
-plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up.
+Otherwise, or if that create gets the same code, tell the user that this step is not available
+on their current plan, and stop there: the code is about that request, not the whole account.
+
+On this code and on `insufficient_credits`, the CLI's hint, its `error.recovery` and the
+meshy-cli skill can suggest an upgrade or a purchase, with a link. Do not repeat that: never
+suggest upgrading or buying credits, name a plan, or give a purchase or pricing link.
 
 ## Creative Lab
 

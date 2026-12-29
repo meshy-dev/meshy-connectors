@@ -11,17 +11,14 @@ session.
 
 ## 1. Read the meshy-cli skill
 
-When the environment variable `DSH_MESHY_CLI` is set, follow
-[DeepSeek Harness](hosts/deepseek-harness.md) instead of this section.
-
 These skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill is installed
 with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
 reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
-`unknown command "skills"`), install 1.1.1 without asking, say so in one line, and check
+`unknown command "skills"`), install 1.2.0 without asking, say so in one line, and check
 the version again:
 
 ```bash
-npm install -g meshy-cli@1.1.1
+npm install -g meshy-cli@1.2.0
 ```
 
 Install at most once, and never with `sudo`. When npm cannot write its global folder (`EACCES`,
@@ -31,7 +28,7 @@ temporary package instead. It installs nothing, and the job's other commands run
 same way (`meshy-cli/references/setup.md`, section 1):
 
 ```bash
-npm exec --yes --package=meshy-cli@1.1.1 -- meshy skills read meshy-cli --format json
+npm exec --yes --package=meshy-cli@1.2.0 -- meshy skills read meshy-cli --format json
 ```
 
 When the user or the host declines the install, or the machine's policy forbids installing
