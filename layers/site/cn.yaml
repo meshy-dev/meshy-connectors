@@ -2,3 +2,8 @@
 # reach *.meshy.ai.
 mcp:
   url: https://mcp.meshy.cn/mcp
+  # The key hosts file the server under, and so the connector's id in
+  # WorkBuddy, which the Buddy app names. It differs from meshy.ai's, so one
+  # account can hold both. Hosts file installs and sign-ins under it: it stays
+  # as it is.
+  server_key: meshy-3d

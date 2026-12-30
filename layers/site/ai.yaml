@@ -1,3 +1,6 @@
 # Meshy's international site.
 mcp:
   url: https://mcp.meshy.ai/mcp
+  # The key hosts file the server under, and so the connector's id in
+  # WorkBuddy. Hosts file installs and sign-ins under it: it stays as it is.
+  server_key: meshy

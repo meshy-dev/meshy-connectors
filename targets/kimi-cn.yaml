@@ -7,8 +7,6 @@ layers: [site/cn, host/kimi]
 id: meshy-3d
 version: 0.1.4
 published: false
-mcp:
-  server_key: meshy-3d
 host:
   kimi:
     language: zh

@@ -7,8 +7,6 @@ published: false
 display_name:
   zh: Meshy AI
   en: Meshy AI
-mcp:
-  server_key: meshy
 host:
   minimax:
     # Proposed: MiniMax confirms the US provider once its Connector is
