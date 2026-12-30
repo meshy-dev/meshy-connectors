@@ -11,7 +11,7 @@ published: false
 host:
   buddy_app:
     # The studio UI build the shell frames. A new build ships as a new version.
-    studio_url: https://cdn.meshy.cn/webapp-build-assets/chatgpt-app/f92d677186c9167542105dbf2b604e9186e5156bac4ef8dc8956d28a9cff80eb/app.js
+    studio_url: https://cdn.meshy.cn/webapp-build-assets/chatgpt-app/a2d394cbeb18cebe5318c06e8da859c0c08ca1df20423680fdb57314693385d6/app.js
     csp:
       script_domains: [https://cdn.meshy.cn]
       frame_domains: [https://cdn.meshy.cn]

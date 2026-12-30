@@ -6,8 +6,9 @@ mcp.server_key, the key that package files Meshy's server under, so the two
 take it from one place (layers/site/).
 
 The layout and field names are WorkBuddy's Buddy App 2.0 package format, and
-the files are those WorkBuddy's own app toolkit packed from the same app
-(2.0.0, 2026-12), file for file but for the pages (README). Like that toolkit,
+the files are those WorkBuddy's own app toolkit packed from a first build of
+the same app (2.0.0, 2026-12), file for file but for the pages and what has
+changed in the app since (README). Like that toolkit,
 the exporter loads WorkBuddy's page bridge (wb.js) first in every page and
 allows its origin in csp.scriptDomains.
 
@@ -22,6 +23,7 @@ each must exist and be used: the exporter refuses a missing or a stray one.
 
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import PurePosixPath
 
 # The locale each language's file is named after.
@@ -36,6 +38,10 @@ CSP = {"script_domains": "scriptDomains", "frame_domains": "frameDomains",
 # The tabs: the chat home, and the studio page with its shell.
 HOME_TAB, STUDIO_TAB = "home", "studio"
 STUDIO = "workbench/studio"
+# The page main.js frames, which loads the studio UI.
+STUDIO_UI_PAGE = "app.html"
+# The most a mode's prompt (systemPromptAppendFile) may hold, in characters.
+PROMPT_LIMIT = 16_000
 DESCRIPTION_KEY = "app.description"
 FOLDERS = ("locales/", "prompts/", "assets/", "shell/")
 
@@ -83,14 +89,19 @@ def export(config, sources):
     _check_used(app, files, "prompts/", prompts)
     for path in sorted(assets | prompts):
         out[f"{root}/{path}"] = files[path]
-    for path in prompts:
-        if not files[path].decode().strip():
+    for path in sorted(prompts):
+        text = files[path].decode()
+        if not text.strip():
             raise ValueError(f"base/{app['source']}/{path} is empty")
+        if len(text) > PROMPT_LIMIT:
+            raise ValueError(f"base/{app['source']}/{path} holds {len(text)} characters, more than {PROMPT_LIMIT}")
     pages = {path[len("shell/"):]: data for path, data in files.items() if path.startswith("shell/")}
     if "index.html" not in pages:
         raise ValueError(f"base/{app['source']}/shell/ has no index.html, the studio tab's page")
-    if not any(app["studio_url"].encode() in data for data in pages.values()):
-        raise ValueError("no page loads host.buddy_app.studio_url")
+    if STUDIO_UI_PAGE not in pages:
+        raise ValueError(f"base/{app['source']}/shell/ has no {STUDIO_UI_PAGE}, the page that loads the studio UI")
+    if app["studio_url"] not in _module_scripts(pages[STUDIO_UI_PAGE].decode()):
+        raise ValueError(f"shell/{STUDIO_UI_PAGE} loads host.buddy_app.studio_url in no module script")
     for name, data in sorted(pages.items()):
         out[f"{root}/{STUDIO}/{name}"] = _with_bridge(name, data) if name.endswith(".html") else data
     return out
@@ -235,6 +246,25 @@ def _check_used(app, files, folder, used):
         raise ValueError(f"base/{app['source']}/ lacks {', '.join(missing)}")
     if unused:
         raise ValueError(f"base/{app['source']}/ holds {', '.join(unused)}, which new_task does not name")
+
+
+class _ModuleScripts(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.sources = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "script" and attrs.get("type") == "module" and attrs.get("src"):
+            self.sources.append(attrs["src"])
+
+
+def _module_scripts(html):
+    """The addresses a page loads as module scripts (comments and text aside)."""
+    parser = _ModuleScripts()
+    parser.feed(html)
+    parser.close()
+    return parser.sources
 
 
 def _with_bridge(name, data):

@@ -15,7 +15,7 @@ description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy
 | A text on the home, a tab or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
 | The app's description (card and detail page) | `description` in `layers/host/buddy-app.yaml` |
 | The work modes, scenes or templates | `new_task` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<mode>-<scene>.svg` for a new scene, and `assets/mode-<mode>.svg` and `prompts/<mode>.txt` for a new mode |
-| What a mode adds to the agent's instructions | `base/buddy-app/prompts/<mode>.txt` (at most 16,000 characters) |
+| What a mode adds to the agent's instructions | `base/buddy-app/prompts/<mode>.txt` (at most 16,000 characters: the build refuses more) |
 | The studio page itself | `base/buddy-app/shell/`, with its tests in `tests/buddy-app/` |
 | The origins the pages may reach | `host.buddy_app.csp` in the target |
 | The page bridge methods the shell calls | `permissions` in the host layer |
@@ -23,12 +23,12 @@ description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy
 A new studio UI build:
 
 - Pin the build Meshy's China-site MCP server pins for WorkBuddy, so that the app and the connector's cards show the same UI. It is the `app.js` that the studio page the server serves for `open_meshy_studio` loads.
-- It must be on `cdn.meshy.cn`, under `webapp-build-assets/chatgpt-app/<64-character hash>/app.js`. The schema checks that shape, and the build checks that `script_domains` allows the build's origin.
+- Take the build on `cdn.meshy.cn`, the origin the target's `host.buddy_app.csp.script_domains` lists. The schema checks only the address's shape, `https://<host>/webapp-build-assets/chatgpt-app/<64-character hash>/app.js`, whatever the host. The build then checks that the host is in `script_domains`, and that `app.html` loads the address as a module script.
 - Check that the build answers before you pin it: `curl -sSI <studio_url> | head -1` shows `HTTP/2 200`.
 
 ## 2. Bump the version
 
-Bump `version` in `targets/buddy-app-cn.yaml` for every change to the package's files: a patch for a correction, a minor version for a new studio UI, new texts or new modes. The studio UI address and the version go together. A change to the host layer or to `base/buddy-app/` changes this package only; a change to `layers/site/cn.yaml` changes every China-site package.
+Bump `version` in `targets/buddy-app-cn.yaml` for every change to the package's files: a patch for a correction, a minor version for a new studio UI, new texts or new modes. The studio UI address and the version go together. A version that has never been uploaded may take more changes under its number. A change to the host layer or to `base/buddy-app/` changes this package only; a change to `layers/site/cn.yaml` changes every China-site package.
 
 ## 3. Build and check
 
@@ -45,8 +45,9 @@ node --test "tests/buddy-app/*.test.js"
 On a Mac with WorkBuddy installed, also run WorkBuddy's own package validator on the unzipped package:
 
 ```bash
-rm -rf /tmp/buddy-app && mkdir /tmp/buddy-app && unzip -q dist/buddy-app-cn-*.zip -d /tmp/buddy-app
-node "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/builtin-plugins/workbuddy-creator-tools/shared/scripts/validate-buddy-app.mjs" /tmp/buddy-app
+version=2.0.0                # the target's version
+dir=$(mktemp -d) && unzip -q "dist/buddy-app-cn-$version.zip" -d "$dir"
+node "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/builtin-plugins/workbuddy-creator-tools/shared/scripts/validate-buddy-app.mjs" "$dir"
 ```
 
 It must print `"valid": true` and exit 0. Version 2.0.0 gets three warnings (no templates on the home before a capsule is chosen, no description and no icon for the studio tab) and the i18n audit's findings (no `brand.summary`, `brand.summaryEn` or `brand.nameEn`, Chinese in the default text file, the app's name written as it is). Anything beyond those, read before you go on.
@@ -70,14 +71,17 @@ This gives `dist/buddy-app-cn-<version>.zip`, and its SHA-256 in `dist/SHA256SUM
 
 The holder of Meshy's WorkBuddy open platform account does this in WorkBuddy, with WorkBuddy's built-in publishing skill:
 
-1. Unzip the package into a new, empty folder.
+1. Unzip the package into a new, empty folder (`mktemp -d`).
 2. In a WorkBuddy chat, say 「更新我在开放平台的buddy应用」.
 3. Confirm Meshy's organization, and choose the existing Meshy 3D app. Never create a new app: users and links stay with the existing one. When the skill asks which local app to publish, point it at the folder.
-4. The skill binds the package to the app's ID on the open platform. That ID is never written in this repo. It checks the package, then asks before it uploads: confirm. After the upload, it gives a preview link that colleagues in the same organization can open.
-5. It asks before it submits the version for review: confirm. It reports the review's progress.
-6. Once the version is approved, it asks before it publishes, and to which audience: confirm. The version that is live stays live until then.
+4. The skill checks the app's name, summary and description in both languages. The package has no English name and no summaries of its own (`brand.nameEn`, `brand.summary`, `brand.summaryEn`), so the skill asks for them. Answer from the package's `buddy-app.json`: the English name is `brand.title` (`Meshy 3D`), the Chinese summary `brand.description`, and the English summary `brand.descriptionEn`.
+5. Give these, and every other answer, as answers only. Do not let WorkBuddy write them, or anything else, into the unzipped folder, or fix a warning in its files: the upload must be what the repo built. A change belongs here, as a new version.
+6. The skill binds a copy of the package, staged in a folder of its own, to the app's ID on the open platform. That ID is never written in this repo. It checks the copy, then asks before it uploads: confirm.
+7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models before you go on.
+8. It asks before it submits the version for review: confirm. It reports the review's progress.
+9. Once the version is approved, it asks before it publishes, and to which audience: confirm. The version that is live stays live until then.
 
-Upload, review and publish each need their own confirmation. If the review rejects the version, make the fix here, as a new version through steps 1 to 5, and upload that.
+Upload, review and publish each need their own confirmation. If the preview or the review finds a problem, make the fix here, as a new version through sections 1 to 5, and upload that.
 
 ## 7. After the first publish
 

@@ -12,18 +12,18 @@
 | 换贴图、改风格 | texture_model，可用文字风格描述或参考图；用户上传的 GLB / OBJ / FBX / STL 先用 create_upload |
 | 减面、做低模 | 生成时指定面数，或对已有模型用 remesh_model（100–300000 面） |
 | 绑骨 | 先 check_rigging，再 rig_model；绑好后自带走路和跑步动画 |
-| 加动画 | 先 list_animations 在动作库里找，找到用 animate_model（一次最多 10 个动作，放在同一个文件里，每个动作各是一段独立的动画，不会首尾相接）；库里没有的用 text_to_motion（2–10 秒）生成，再用 animate_model 套上 |
+| 加动画 | 先 list_animations 在动作库里找（四足角色传 rig_type quadruped），找到用 animate_model（一次最多 10 个动作，放在同一个文件里，每个动作各是一段独立的动画，不会首尾相接）；人形角色库里没有的用 text_to_motion（2–10 秒）生成，或用 video_to_motion 照视频生成，再用 animate_model 套上。text_to_motion 和 video_to_motion 只能用在人形骨架上，四足角色只用动作库 |
 | 导出到引擎 | download_model；静态模型可导 GLB、FBX、OBJ、USDZ、Blend，绑骨和动画只能导 GLB 或 FBX；Unity、Unreal 推荐 FBX，Blender 和网页推荐 GLB |
 
 ## 参数默认值
 
 - 风格没说时按写实处理；需要带贴图，除非用户只要白模。
 - 道具默认按游戏低模做，面数没说时按 3000 面左右，并在结果里说明。
-- 要做动画的角色在提示词里加 T-pose。
+- 要做动画的人形角色在提示词里加 T-pose；四足动物不加，在提示词里要求它四条腿站立。
 
 ## 绑骨的前提
 
-只接受 Meshy 生成的人形或四足角色，在 Meshy 网站上生成的也可以；用户自己上传的模型不能绑骨。能不能绑以 check_rigging 的结果为准。不满足时说明原因，并建议用 Meshy 重新生成一个 T-pose 角色。
+只接受 Meshy 生成的人形或四足角色，在 Meshy 网站上生成的也可以；用户自己上传的模型不能绑骨。能不能绑以 check_rigging 的结果为准。不满足时说明原因，并建议用 Meshy 重新生成：人形角色在提示词里加 T-pose，四足动物要求四条腿站立。
 
 ## 通用规则
 

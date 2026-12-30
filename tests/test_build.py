@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -208,6 +209,48 @@ class TargetsTest(unittest.TestCase):
         self.assertIn(f'src="{rendered.config["host"]["buddy_app"]["studio_url"]}"'.encode(), page)
         self.assertEqual([path for path, data in rendered.files.items()
                           if build.VARIABLE.search(data.decode(errors="ignore"))], [])
+
+    def test_the_buddy_app_asks_for_every_bridge_method_its_shell_calls(self):
+        # A method the shell calls only where the bridge offers it (wb.x?.y)
+        # is one WorkBuddy grants apart, so the package does not ask for it.
+        config = build.render("buddy-app-cn").config["host"]["buddy_app"]
+        shell = "\n".join(path.read_text() for path in sorted((build.BASE / config["source"] / "shell").glob("*.js")))
+        called = {".".join(m) for m in re.findall(r"\bwb\.([a-z][A-Za-z]*)\.([a-z][A-Za-z]*)\(", shell)}
+        optional = {".".join(m) for m in re.findall(r"\bwb\.([a-z][A-Za-z]*)\?\.([a-z][A-Za-z]*)\b", shell)}
+        self.assertIn("mcp.callTool", called)
+        self.assertEqual(sorted(called - optional - set(config["permissions"])), [], "called but not asked for")
+        self.assertEqual(sorted(set(config["permissions"]) - called), [], "asked for but never called")
+
+
+class BuddyAppSchemaTest(unittest.TestCase):
+    # Through build.render, as a target is built: the layers' and the target's
+    # own checks, then the merged config's.
+    def render_with(self, change):
+        target = build.load_yaml(build.TARGETS / "buddy-app-cn.yaml")
+        change(target["host"]["buddy_app"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "buddy-app-cn.yaml").write_text(json.dumps(target))
+            with mock.patch.object(build, "TARGETS", Path(tmp)):
+                return build.render("buddy-app-cn")
+
+    def test_the_target_as_it_is_renders(self):
+        self.render_with(lambda app: None)
+
+    def test_refusals(self):
+        cases = {
+            "'studio_url' is a required property": lambda app: app.pop("studio_url"),
+            r"host.buddy_app.permissions: 'mcp.list' is not of type 'array'":
+                lambda app: app.update(permissions="mcp.list"),
+            r"host.buddy_app.studio_url: '.*/latest/app.js' does not match":
+                lambda app: app.update(studio_url="https://cdn.meshy.cn/webapp-build-assets/chatgpt-app/latest/app.js"),
+            r"host.buddy_app.csp.connect_domains.0: 'https://cdn.meshy.cn/x' does not match":
+                lambda app: app["csp"].update(connect_domains=["https://cdn.meshy.cn/x"]),
+            r"host.buddy_app: Additional properties are not allowed \('theme' was unexpected": lambda app: app.update(theme="dark"),
+        }
+        for message, change in cases.items():
+            with self.subTest(message), \
+                    self.assertRaisesRegex(build.BuildError, "does not match schema/connector.schema.json(.|\n)*" + message):
+                self.render_with(change)
 
 
 class ReadAppTest(unittest.TestCase):
@@ -570,7 +613,7 @@ class BuddyAppExporterTest(unittest.TestCase):
             "assets/mode-m.svg": b"<svg>mode</svg>",
             "assets/capsule-m-s.svg": b"<svg>scene</svg>",
             "shell/index.html": b"<html><head><title>x</title></head></html>",
-            "shell/app.html": f'<html><head></head><script src="{self.STUDIO}"></script></html>'.encode(),
+            "shell/app.html": f'<html><head></head><script type="module" src="{self.STUDIO}"></script></html>'.encode(),
             "shell/main.js": b"// <head>",
         }
         files.update(changes)
@@ -661,7 +704,15 @@ class BuddyAppExporterTest(unittest.TestCase):
                 self.with_app(csp=dict(csp, script_domains=["https://other.example"])), None),
             "which the exporter adds for wb.js": (
                 self.with_app(csp=dict(csp, script_domains=["https://cdn.example", "https://www.workbuddy.cn"])), None),
-            "no page loads host.buddy_app.studio_url": (None, self.files(**{"shell/app.html": b"<head></head>"})),
+            "prompts/m.txt holds 16001 characters, more than 16000": (None, self.files(**{
+                "prompts/m.txt": ("字" * 16_001).encode()})),
+            "has no app.html, the page that loads the studio UI": (None, self.files(**{"shell/app.html": None})),
+            "shell/app.html loads host.buddy_app.studio_url in no module script(?# only main.js names it)": (None, self.files(**{
+                "shell/app.html": b"<head></head>", "shell/main.js": self.STUDIO.encode()})),
+            "in no module script(?# only a comment names it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><!-- <script type="module" src="{self.STUDIO}"> -->'.encode()})),
+            "in no module script(?# a classic script loads it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><script src="{self.STUDIO}"></script>'.encode()})),
             "has no index.html": (None, self.files(**{"shell/index.html": None})),
             "needs one <head>": (None, self.files(**{"shell/index.html": b"<html></html>"})),
             "loads wb.js itself": (None, self.files(**{
@@ -670,6 +721,10 @@ class BuddyAppExporterTest(unittest.TestCase):
         for message, (config, files) in cases.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config, files)
+
+    def test_a_prompt_may_fill_the_limit(self):
+        files = self.export(files=self.files(**{"prompts/m.txt": ("字" * 16_000).encode()}))
+        self.assertEqual(len(files["extensions/buddy-app-x/prompts/m.txt"].decode()), 16_000)
 
     def test_it_ships_no_skill(self):
         from exporters import buddy_app

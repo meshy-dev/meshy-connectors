@@ -190,6 +190,27 @@ describe("findServer", () => {
     );
   });
 
+  it("takes this site's connector where the other Meshy site's is connected too and listed first", async () => {
+    const tools = [{ name: "open_meshy_studio" }];
+    const servers = [
+      { id: "connector:meshy", name: "meshy", allowed: true, tools },
+      { id: `connector:${CONNECTOR_ID}`, name: CONNECTOR_ID, allowed: true, tools },
+    ];
+    assert.equal(
+      await findServer(wbWith({ servers })),
+      `connector:${CONNECTOR_ID}`
+    );
+  });
+
+  it("does not take a server whose id only ends in the connector's key", async () => {
+    const tools = [{ name: "open_meshy_studio" }];
+    const servers = [
+      { id: `custom-mcp:my-${CONNECTOR_ID}`, name: "mine", allowed: true },
+      { id: "connector:y", name: "y", allowed: true, tools },
+    ];
+    assert.equal(await findServer(wbWith({ servers })), "connector:y");
+  });
+
   it("takes the connector's server by name where it lists no tools yet", async () => {
     const servers = [
       { id: "custom-mcp:other", name: "other", allowed: true },
