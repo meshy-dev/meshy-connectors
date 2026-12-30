@@ -1,6 +1,6 @@
 # meshy-connectors
 
-Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy, MiniMax, OpenAI's plugin directory (ChatGPT and Codex) and Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), its skills, and the name, description, examples and icon a host shows. The skills are one hosted-MCP skill, or on OpenAI Meshy's two CLI skills, which use the hosted tools where a session lists them.
+Builds the packages that connect a host to Meshy's hosted MCP server (`mcp.meshy.ai`, `mcp.meshy.cn`) from one source: WorkBuddy, MiniMax, OpenAI's plugin directory (ChatGPT and Codex) and Kimi. Each package is the server's connection settings (on MiniMax, the App that holds them), its skills, and the name, description, examples and icon a host shows. The skills are one hosted-MCP skill, or on OpenAI Meshy's two CLI skills, which use the hosted tools where a session lists them. It also builds Meshy 3D's Buddy app for WorkBuddy, an app with its own pages that works through the WorkBuddy connector ([The Buddy app](#the-buddy-app)).
 
 Not built here: the CLI and its skills (meshy-3d-agent; this repo vendors the two skills from one of its tags), the local MCP server, and the Antigravity plugin, which keeps its own repo. The skills-only Codex package is retired: `openai-ai` carries both skills to ChatGPT and Codex.
 
@@ -8,8 +8,8 @@ Not built here: the CLI and its skills (meshy-3d-agent; this repo vendors the tw
 
 ```
 base/                    what a Meshy connector is: names, examples, MCP settings, the skill, the icon
-  + layers/site/<site>   the server address (ai, cn)
-  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, minimax, openai, kimi)
+  + layers/site/<site>   the server address and the key hosts file it under (ai, cn)
+  + layers/host/<host>   what the host can do and the fields only it reads (workbuddy, buddy-app, minimax, openai, kimi)
   + layers/env/<env>     a test package's server (staging)
   + targets/<target>     identity, version, and the few fields only this package has
   → exporters/<platform> the platform's files, zipped into dist/<target>-<version>.zip
@@ -18,7 +18,8 @@ base/                    what a Meshy connector is: names, examples, MCP setting
 A target lists its layers, which apply in site, host, env order, one of each at most; the target file applies last.
 
 - Objects merge key by key, arrays replace, and `null` deletes a key. Setting a key to the value it already has is an error.
-- `{{ a.b }}` variables expand after the merge, in the config and in the skill text. The skill's version is the package's, and its name is `{{ mcp.server_key }}-skill`, so `meshy` ships `meshy-skill` and `meshy-3d` ships `meshy-3d-skill` from one file.
+- `{{ a.b }}` variables expand after the merge, in the config, in the skill text and in the Buddy app's pages. The skill's version is the package's, and its name is `{{ mcp.server_key }}-skill`, so `meshy` ships `meshy-skill` and `meshy-3d` ships `meshy-3d-skill` from one file.
+- `mcp.server_key`, the key a host files the server under, is set once per site (and for staging, in `env/staging`), never in a target, so every package of one site names the same connector.
 - Every layer is checked against `schema/connector.schema.json` for keys and types; the merged target is checked in full.
 - Every change a layer makes to a value set before it is printed and kept in the build report.
 - `cli_skills` ships skills vendored from another repo instead of the hosted-MCP skill: `vendor/meshy-3d-agent/` is one tag of meshy-3d-agent copied as it is (`scripts/sync_vendor.py`), of which `cli_skills.patches` changes exact passages and `cli_skills.omit` leaves files out. They take no variables; see [A new meshy-3d-agent release](#a-new-meshy-3d-agent-release).
@@ -35,6 +36,7 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 | `openai-ai` | site/ai, host/openai | `mcp.meshy.ai` | 1.3.0 | yes |
 | `kimi-cn` | site/cn, host/kimi | `mcp.meshy.cn` | 0.1.4 | no, in testing |
 | `kimi-ai` | site/ai, host/kimi | `mcp.meshy.ai` | 0.1.4 | no, in testing |
+| `buddy-app-cn` | site/cn, host/buddy-app | through the `meshy-3d` connector | 2.0.0 | no, to be uploaded to WorkBuddy's open platform |
 
 At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made 0.1.1 packages they replaced; since 0.1.2 every package takes `workbuddy-cn`'s description from base, under its own name; since 0.1.3 (0.1.2 for the unpublished two) the skill also names the hosted MCP's tools added since 0.1.1, and names the server's own tool definitions and instructions as what the tools follow. Since 0.1.4 (0.1.3 for the unpublished two) the skill says `show_model` and `open_meshy_studio` are there only on a host that shows cards, and how a result is told without them, it chooses models by the use, asking for the use and never for a model, as the server's instructions do, and it says to reconnect Meshy in the connector or plugin. Since 0.1.5 (0.1.4 for the unpublished two, 0.1.2 for `kimi-ai`, 0.1.1 for `kimi-cn`) it says that remeshing and rigging take models made on the Meshy website, and names `rig_model`'s `include_fingers`. Since 0.1.6 (0.1.5 for the unpublished two, 0.1.3 for `kimi-ai`, 0.1.2 for `kimi-cn`) it says that how many downloads are left, and whether the plan can download a model at all, come from `get_task` for that model, not from `get_balance`. Since 0.1.7 (0.1.6 for the unpublished two, 0.1.4 for both Kimi packages) its description says when to use it and when not, and its version is the package's own. It names `resize_model`, `get_account`, `video_to_motion`, `rig_model`'s `skeleton_template` and the creates' `auto_size`. It has the agent say the models and the credits before a create, say before one that a plan may show a model without letting it be downloaded, give a rig a height, put several actions in one `animate_model` call, take a face budget to a low-poly model with `target_polycount`, and leave `pose_mode` out for a four-legged animal. It says which models `remesh_model`, `texture_model` and `resize_model` refuse, and that the tools do not check or prepare a print. There is no China staging package: meshy.cn has no staging server, and its network cannot reach `*.meshy.ai`.
 
@@ -44,9 +46,20 @@ At 0.1.1, `workbuddy-ai` and `workbuddy-cn` rendered file for file the hand-made
 
 `kimi-cn` and `kimi-ai` are Kimi's plugins: `kimi.plugin.json`, the locale files and the hosted-MCP skill, in Kimi's plugin manifest format (statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json). Kimi lists plugins by region: `kimi-cn` (`meshy-3d`) connects to `mcp.meshy.cn` for Kimi in China, `kimi-ai` (`meshy`) to `mcp.meshy.ai` for Kimi elsewhere, both shown as "Meshy 3D"; their names differ, so one Kimi account can install both. The two carry the same texts in both languages. `kimi-cn`'s default language is Chinese and `kimi-ai`'s English; otherwise they differ in their name, server, website and icon address alone. Both ship `locales/zh-CN.json`, `kimi-cn` too although Chinese is its default: without that file Kimi's Chinese interface showed the detail text for the tagline and the skill's frontmatter for its name and description (Kimi Work, 2026-12-25). Kimi signs users in to the server by OAuth. Kimi takes the icon as a public URL, not a file: each package names its site's own app icon. Kimi shows no model cards. To test and submit it, give Kimi Work's Plugin Builder (type `/` in a chat) the package, install it from Plugins → Personal, and once it works, choose "申请发布到官方市场" from the ✉️ button on its page (Kimi's help, "Plugins and skills → Publish"). Kimi's catalog has a 3D tab, but the manifest's documented categories have no 3D value, so the package sets none and leaves the tab to Kimi's review.
 
+## The Buddy app
+
+`buddy-app-cn` is a third kind of package, beside the connector packages and the plugins: Meshy 3D's Buddy app in WorkBuddy (Buddy App 2.0). A WorkBuddy connector package (`workbuddy-*`) is the server's connection settings and the hosted-MCP skill, which WorkBuddy lists as a connector. The Buddy app holds neither. It is an app with tabs and pages: a chat home with Meshy's work modes, scene capsules and template prompts, and the studio page, whose shell checks that the user has connected the Meshy connector and frames the studio UI. It reaches Meshy through that connector, which it names by its id: `mcp.server_key`, the key `workbuddy-cn` files the server under. Both take it from `layers/site/cn.yaml`, so they cannot drift apart, and a test holds the app's connector to `workbuddy-cn`'s.
+
+- `base/buddy-app/` holds the app's files: `locales/` every text but the description, `prompts/` what each work mode adds to the agent's instructions, `assets/` the mode and capsule icons (the app's icon is base's), and `shell/`, the studio page. `layers/host/buddy-app.yaml` holds the app's description, its work modes and the page bridge's methods it calls; `targets/buddy-app-cn.yaml` the studio UI build it frames (`host.buddy_app.studio_url`, one content-hashed `app.js` on `cdn.meshy.cn`) and the origins its pages may reach. A new studio UI is a new address there and a new package version.
+- The shell is plain ES modules with JSDoc types, shipped as written: no compile or bundle step. Variables expand in its files alone, which gives it the connector id and the studio UI's address. `bridge.js` holds types only; no page loads it. Its tests run on Node.
+- The exporter refuses a text, icon or prompt that the work modes name and `base/buddy-app/` lacks, and one it holds that nothing names.
+- WorkBuddy's own app toolkit packed 2.0.0 of this app before it moved here. `buddy-app-cn` renders that package file for file (`buddy-app.json`, `extension.json`, `distribution.request.json`, the three text files, the icons, the prompts and `index.html`), but for the studio page's code: there `main.js` is one minified bundle, here it is the shell's modules as written (`main.js`, `answered.js`, `connection.js`, `studio-host.js` and `bridge.js`), with the same behavior, and the comments in `app.html` and `shell.css` no longer name files outside this repo. As that toolkit does, the exporter loads WorkBuddy's page bridge (`https://www.workbuddy.cn/wb.js`) first in every page and adds its origin to `scriptDomains`. WorkBuddy's own package validator gives both packages the same result. The zip also lists its folders, which the toolkit's does not.
+- The package carries the app's own id, `meshy-3d`. The open platform's ID for the app is bound by WorkBuddy's publish skill when the app is uploaded, and the repo never holds it. To change and release the app, follow `.claude/skills/release-buddy-app/SKILL.md`.
+- Only the China site has a Buddy app. An international one would be a second target, `buddy-app-ai` (site/ai, host/buddy-app), with its own studio UI address and origins.
+
 ## Usage
 
-Python 3.11 or later.
+Python 3.11 or later; Node 22 or later for the Buddy app's shell tests.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -56,9 +69,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python build.py --write-snapshots  # after a change, then commit snapshots/
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python scripts/sync_vendor.py --check  # vendor/ against its pinned tag, over the network
+node --test "tests/buddy-app/*.test.js"          # the Buddy app's shell
 ```
 
-The tests and the two `--check` commands also run on every pull request and on every push to `main` (`.github/workflows/check.yml`).
+The tests, the shell's tests and the two `--check` commands also run on every pull request and on every push to `main` (`.github/workflows/check.yml`).
 
 `dist/` (not committed) holds the zips, `SHA256SUMS` and `build-report.json`: the source commit, and per target its layers, version, zip digest, every file's digest and the overrides. The same tree zips to the same bytes.
 
@@ -67,7 +81,7 @@ The tests and the two `--check` commands also run on every pull request and on e
 1. Edit `base/` to change every package, a layer to change the packages that use it, or a target to change one.
 2. Bump `version` in every target whose files change.
 3. Run `build.py --write-snapshots` and commit `snapshots/` with the change, so the PR shows exactly what each package will contain.
-4. After the merge, build from `main`. The holder of the platform account uploads the zip from `dist/`; paste the build report into the ticket.
+4. After the merge, build from `main`. The holder of the platform account uploads the zip from `dist/`; paste the build report into the ticket. The Buddy app has its own steps: `.claude/skills/release-buddy-app/SKILL.md`.
 
 Once a target is `published: true`, its `id`, `mcp.server_key` and skill names stay as they are: hosts file installs and sign-ins under them.
 

@@ -1,0 +1,20 @@
+exporter: buddy_app
+layers: [site/cn, host/buddy-app]
+
+# Meshy 3D's Buddy app in WorkBuddy's China market. It works through the
+# meshy-3d connector that workbuddy-cn ships (site/cn's mcp.server_key). The
+# open platform's own ID for the app is bound by WorkBuddy's publish skill when
+# the app is uploaded, and is never written here.
+id: meshy-3d
+version: 2.0.0
+published: false
+host:
+  buddy_app:
+    # The studio UI build the shell frames. A new build ships as a new version.
+    studio_url: https://cdn.meshy.cn/webapp-build-assets/chatgpt-app/f92d677186c9167542105dbf2b604e9186e5156bac4ef8dc8956d28a9cff80eb/app.js
+    csp:
+      script_domains: [https://cdn.meshy.cn]
+      frame_domains: [https://cdn.meshy.cn]
+      resource_domains: [https://cdn.meshy.cn, https://assets.meshy.cn]
+      # The studio uploads the user's pictures to Meshy's upload bucket.
+      connect_domains: [https://cdn.meshy.cn, https://assets.meshy.cn, https://meshy-assets.s3.us-west-2.amazonaws.com]

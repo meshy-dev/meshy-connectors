@@ -9,8 +9,9 @@ usage:
 A target is base/connector.yaml, then its layers in site, host, env order, then
 the target file itself. Objects merge key by key, arrays replace, and null
 deletes a key. Setting a key to the value it already has is an error. Variables
-({{ a.b }}) expand after the merge, in the config and in the skill text. The
-CLI skills (cli_skills) are vendored text with patches and take no variables.
+({{ a.b }}) expand after the merge, in the config, in the skill text and in the
+Buddy app's pages. The CLI skills (cli_skills) are vendored text with patches
+and take no variables.
 """
 
 import argparse
@@ -42,6 +43,8 @@ SCHEMA = json.loads((ROOT / "schema" / "connector.schema.json").read_text())
 LAYER_ORDER = ("site", "host", "env")
 TARGET_META = ("exporter", "layers")
 VARIABLE = re.compile(r"\{\{\s*([a-z0-9_.]+)\s*\}\}")
+# The folder in a Buddy app's source that holds its pages, where variables expand.
+APP_PAGES = "shell/"
 # A fixed timestamp, so the same tree zips to the same bytes.
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 
@@ -174,6 +177,31 @@ def read_base(relative):
     return path.read_bytes()
 
 
+def read_app(relative, config):
+    """A Buddy app's files under base/, its pages with their variables expanded.
+
+    Hidden files (.DS_Store) are left out, so a local build matches CI's.
+    """
+    folder = (BASE / relative).resolve()
+    if BASE not in folder.parents or not folder.is_dir():
+        raise BuildError(f"base/{relative} is not a folder under base/")
+    files = {}
+    for path in sorted(folder.rglob("*")):
+        rel = path.relative_to(folder).as_posix()
+        if any(part.startswith(".") for part in rel.split("/")) or path.is_dir():
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise BuildError(f"base/{relative}/{rel} is not a plain file")
+        data = path.read_bytes()
+        if rel.startswith(APP_PAGES):
+            try:
+                data = expand_text(data.decode(), config).encode()
+            except BuildError as error:
+                raise BuildError(f"base/{relative}/{rel}: {error}") from None
+        files[rel] = data
+    return files
+
+
 def render(name):
     source = f"targets/{name}.yaml"
     target = load_yaml(TARGETS / f"{name}.yaml")
@@ -208,6 +236,8 @@ def render(name):
         sources["license"] = read_base(config["assets"]["license"])
     if "cli_skills" in config:
         sources["cli_skills"] = cli_skills.assemble(config["cli_skills"])
+    if "buddy_app" in config["host"]:
+        sources["buddy_app"] = read_app(config["host"]["buddy_app"]["source"], config)
     files = EXPORTERS[exporter](config, sources)
     return Rendered(name, exporter, layers, config, files, overrides)
 

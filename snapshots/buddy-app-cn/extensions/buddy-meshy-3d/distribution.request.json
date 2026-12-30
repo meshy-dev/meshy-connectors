@@ -1,0 +1,33 @@
+{
+  "grantedPermissions": [
+    "config.get",
+    "conversations.prepareInput",
+    "connectors.states",
+    "connectors.connect",
+    "mcp.list",
+    "mcp.callTool"
+  ],
+  "grantedResources": {
+    "connectors": [
+      "meshy-3d"
+    ]
+  },
+  "csp": {
+    "scriptDomains": [
+      "https://cdn.meshy.cn",
+      "https://www.workbuddy.cn"
+    ],
+    "frameDomains": [
+      "https://cdn.meshy.cn"
+    ],
+    "resourceDomains": [
+      "https://cdn.meshy.cn",
+      "https://assets.meshy.cn"
+    ],
+    "connectDomains": [
+      "https://cdn.meshy.cn",
+      "https://assets.meshy.cn",
+      "https://meshy-assets.s3.us-west-2.amazonaws.com"
+    ]
+  }
+}

@@ -35,5 +35,13 @@ jobs:
       - name: Snapshots match the build
         run: python build.py --check
 
+      # The Buddy app's shell runs as it is written: its tests need Node alone.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Buddy app shell tests
+        run: node --test "tests/buddy-app/*.test.js"
+
       - name: vendor/ matches its pinned tag
         run: python scripts/sync_vendor.py --check

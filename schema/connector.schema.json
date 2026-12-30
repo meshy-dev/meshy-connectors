@@ -128,6 +128,85 @@
             "min_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
           }
         },
+        "buddy_app": {
+          "description": "WorkBuddy's Buddy app (Buddy App 2.0): the app's chat home and studio page, which work through the WorkBuddy connector filed under mcp.server_key. The texts, prompts, icons and pages are files under base/ (source).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "language", "default_tab", "companion_chat", "permissions", "new_task", "studio_url", "csp"],
+          "properties": {
+            "source": {
+              "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/<mode>.txt, assets/ (mode-<mode>.svg, capsule-<mode>-<scene>.svg) and shell/, the studio page. Variables expand in shell/ only.",
+              "type": "string"
+            },
+            "language": {
+              "description": "The default language, whose texts WorkBuddy shows where it has none in the user's.",
+              "enum": ["zh", "en"]
+            },
+            "default_tab": {
+              "description": "The tab the app opens on: the chat home or the studio page.",
+              "enum": ["home", "studio"]
+            },
+            "companion_chat": {
+              "description": "The chat beside the studio page.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "default_open"],
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "default_open": { "type": "boolean" }
+              }
+            },
+            "permissions": {
+              "description": "The page bridge's methods the shell calls (wb.<namespace>.<method>).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)+$" }
+            },
+            "new_task": {
+              "description": "The chat home: per work mode, its scene capsules, and per scene, its template prompts. Their texts are in the locale files under keys made of these ids.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["default_mode", "modes"],
+              "properties": {
+                "default_mode": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                "modes": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "additionalProperties": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                    "additionalProperties": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+                    }
+                  }
+                }
+              }
+            },
+            "studio_url": {
+              "description": "The studio UI the shell frames: one build on the site's CDN, named by its content hash. A new UI ships with a new package version.",
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+/webapp-build-assets/chatgpt-app/[0-9a-f]{64}/app\\.js$"
+            },
+            "csp": {
+              "description": "The origins the pages may reach. The exporter adds WorkBuddy's own, for wb.js, to script_domains.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["script_domains", "frame_domains", "resource_domains", "connect_domains"],
+              "properties": {
+                "script_domains": { "$ref": "#/$defs/origins" },
+                "frame_domains": { "$ref": "#/$defs/origins" },
+                "resource_domains": { "$ref": "#/$defs/origins" },
+                "connect_domains": { "$ref": "#/$defs/origins" }
+              }
+            }
+          }
+        },
         "kimi": {
           "description": "Kimi's plugin manifest (kimi.plugin.json): the fields only it reads. Kimi takes the icon as a public URL, not a file.",
           "type": "object",
@@ -291,6 +370,12 @@
       }
     },
     "https": { "type": "string", "pattern": "^https://" },
+    "origins": {
+      "description": "HTTPS origins: a scheme and a host, with no path and no wildcard.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^https://[a-z0-9.-]+(:[0-9]+)?$" }
+    },
     "localized": {
       "type": "object",
       "additionalProperties": false,
