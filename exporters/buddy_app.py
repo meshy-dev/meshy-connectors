@@ -40,8 +40,11 @@ HOME_TAB, STUDIO_TAB = "home", "studio"
 STUDIO = "workbench/studio"
 # The page main.js frames, which loads the studio UI.
 STUDIO_UI_PAGE = "app.html"
-# The most a mode's prompt (systemPromptAppendFile) may hold, in characters.
+# The most a mode's prompt (systemPromptAppendFile) may hold, in characters
+# as WorkBuddy counts them: UTF-16 code units, a JavaScript string's length.
 PROMPT_LIMIT = 16_000
+# Elements whose scripts a browser that runs scripts never starts.
+INERT = {"template", "noscript"}
 DESCRIPTION_KEY = "app.description"
 FOLDERS = ("locales/", "prompts/", "assets/", "shell/")
 
@@ -93,8 +96,10 @@ def export(config, sources):
         text = files[path].decode()
         if not text.strip():
             raise ValueError(f"base/{app['source']}/{path} is empty")
-        if len(text) > PROMPT_LIMIT:
-            raise ValueError(f"base/{app['source']}/{path} holds {len(text)} characters, more than {PROMPT_LIMIT}")
+        length = len(text.encode("utf-16-le")) // 2
+        if length > PROMPT_LIMIT:
+            raise ValueError(f"base/{app['source']}/{path} holds {length} characters, more than {PROMPT_LIMIT}"
+                             " (UTF-16 code units, as WorkBuddy counts)")
     pages = {path[len("shell/"):]: data for path, data in files.items() if path.startswith("shell/")}
     if "index.html" not in pages:
         raise ValueError(f"base/{app['source']}/shell/ has no index.html, the studio tab's page")
@@ -252,15 +257,23 @@ class _ModuleScripts(HTMLParser):
     def __init__(self):
         super().__init__()
         self.sources = []
+        self.inert = 0
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "script" and attrs.get("type") == "module" and attrs.get("src"):
+        if tag in INERT:
+            self.inert += 1
+        elif tag == "script" and not self.inert and attrs.get("type") == "module" and attrs.get("src"):
             self.sources.append(attrs["src"])
+
+    def handle_endtag(self, tag):
+        if tag in INERT and self.inert:
+            self.inert -= 1
 
 
 def _module_scripts(html):
-    """The addresses a page loads as module scripts (comments and text aside)."""
+    """The addresses a page loads as module scripts: not those in comments, text,
+    a <template> or a <noscript>."""
     parser = _ModuleScripts()
     parser.feed(html)
     parser.close()

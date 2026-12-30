@@ -211,6 +211,37 @@ describe("findServer", () => {
     assert.equal(await findServer(wbWith({ servers })), "connector:y");
   });
 
+  it("takes the connector's own id where its name is another and it lists no tools yet", async () => {
+    const tools = [{ name: "open_meshy_studio" }];
+    const servers = [
+      { id: "connector:meshy", name: "meshy", allowed: true, tools },
+      { id: `connector:${CONNECTOR_ID}`, name: "Meshy 3D", allowed: true },
+    ];
+    assert.equal(
+      await findServer(wbWith({ servers })),
+      `connector:${CONNECTOR_ID}`
+    );
+  });
+
+  it("takes the connector over a server the user added under its key", async () => {
+    const tools = [{ name: "open_meshy_studio" }];
+    const servers = [
+      { id: `custom-mcp:${CONNECTOR_ID}`, name: "my server", allowed: true },
+      { id: `connector:${CONNECTOR_ID}`, name: "Meshy 3D", allowed: true, tools },
+    ];
+    assert.equal(
+      await findServer(wbWith({ servers })),
+      `connector:${CONNECTOR_ID}`
+    );
+  });
+
+  it("takes no server that only shares the connector's key, with no tools", async () => {
+    const servers = [
+      { id: `custom-mcp:${CONNECTOR_ID}`, name: "my server", allowed: true },
+    ];
+    assert.equal(await findServer(wbWith({ servers })), null);
+  });
+
   it("takes the connector's server by name where it lists no tools yet", async () => {
     const servers = [
       { id: "custom-mcp:other", name: "other", allowed: true },

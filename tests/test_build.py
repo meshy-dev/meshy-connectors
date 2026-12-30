@@ -12,6 +12,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build  # noqa: E402
 import cli_skills  # noqa: E402
 
+# Bridge methods the Buddy app's shell calls but does not ask for, and why.
+OPTIONAL_BRIDGE_METHODS = {
+    "navigation.openExternal": "an advanced permission WorkBuddy grants apart; the shell uses it only where offered",
+}
+# `.` or `?.`, with any white space around it.
+_MEMBER = r"\s*\??\.\s*"
+# wb.<namespace>.<method>( and wb.<namespace>.<method>?.(
+BRIDGE_CALL = re.compile(r"\bwb" + _MEMBER + r"([a-z][A-Za-z]*)" + _MEMBER + r"([a-z][A-Za-z]*)\s*(?:\?\.\s*)?\(")
+BRIDGE_ALIAS = re.compile(
+    # x = wb, x = wb.<namespace>, x = wb.<namespace>.<method>, { … } = wb
+    r"(?<![=!<>])=(?![=>])\s*(?:[\w$]+" + _MEMBER + r")*\bwb\b(?:" + _MEMBER + r"[\w$]+){0,2}\s*[;,)\]}]"
+    # { wb: other }
+    r"|\bwb\s*:"
+    # a namespace passed on: f(wb.<namespace>), [wb.<namespace>]
+    r"|\bwb" + _MEMBER + r"[\w$]+\s*[,)\]}]"
+)
+
+
+def strip_js_comments(source):
+    """`source` without its // and /* */ comments; string and template literals
+    stay as they are. Enough for the shell, which has no regular expression
+    literals."""
+    out, i = [], 0
+    while i < len(source):
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            i = len(source) if end < 0 else end
+        elif source.startswith("/*", i):
+            end = source.find("*/", i + 2)
+            if end < 0:
+                raise ValueError("an unclosed /* comment")
+            out.append(" ")
+            i = end + 2
+        elif source[i] in "'\"`":
+            end = i + 1
+            while end < len(source) and source[end] != source[i]:
+                end += 2 if source[end] == "\\" else 1
+            out.append(source[i:end + 1])
+            i = end + 1
+        else:
+            out.append(source[i])
+            i += 1
+    return "".join(out)
+
 
 class MergeTest(unittest.TestCase):
     def merge(self, base, layer):
@@ -211,15 +255,54 @@ class TargetsTest(unittest.TestCase):
                           if build.VARIABLE.search(data.decode(errors="ignore"))], [])
 
     def test_the_buddy_app_asks_for_every_bridge_method_its_shell_calls(self):
-        # A method the shell calls only where the bridge offers it (wb.x?.y)
-        # is one WorkBuddy grants apart, so the package does not ask for it.
+        """The package asks for every bridge method the shell calls, and no other.
+
+        The scan relies on a convention the shell keeps, which this test holds
+        it to: the shell reaches WorkBuddy's bridge only as
+        `wb.<namespace>.<method>(…)`, under the name `wb`. It never assigns or
+        destructures `wb`, a namespace or a method of it into another name, and
+        never passes a namespace on, so no call escapes the scan by an alias.
+        Comments are left out before the scan. OPTIONAL_BRIDGE_METHODS lists
+        the methods called but not asked for.
+        """
         config = build.render("buddy-app-cn").config["host"]["buddy_app"]
-        shell = "\n".join(path.read_text() for path in sorted((build.BASE / config["source"] / "shell").glob("*.js")))
-        called = {".".join(m) for m in re.findall(r"\bwb\.([a-z][A-Za-z]*)\.([a-z][A-Za-z]*)\(", shell)}
-        optional = {".".join(m) for m in re.findall(r"\bwb\.([a-z][A-Za-z]*)\?\.([a-z][A-Za-z]*)\b", shell)}
+        shell = strip_js_comments("\n".join(
+            path.read_text() for path in sorted((build.BASE / config["source"] / "shell").glob("*.js"))))
+        self.assertEqual([m.group(0) for m in BRIDGE_ALIAS.finditer(shell)], [], "the bridge under another name")
+        called = {".".join(m) for m in BRIDGE_CALL.findall(shell)}
+        asked, optional = set(config["permissions"]), set(OPTIONAL_BRIDGE_METHODS)
         self.assertIn("mcp.callTool", called)
-        self.assertEqual(sorted(called - optional - set(config["permissions"])), [], "called but not asked for")
-        self.assertEqual(sorted(set(config["permissions"]) - called), [], "asked for but never called")
+        self.assertEqual(sorted(called - optional - asked), [], "called but not asked for")
+        self.assertEqual(sorted(asked - called), [], "asked for but never called")
+        self.assertEqual(sorted(optional - called), [], "listed as optional but never called")
+        self.assertEqual(sorted(optional & asked), [], "listed as optional but asked for")
+
+
+class BridgeScanTest(unittest.TestCase):
+    def test_comments_go_and_strings_stay(self):
+        source = ('a(); // wb.x.y(\nb(/* wb.z.w( */ "https://h/p", \'it\\\'s // kept\', `t // ${1}`);\n'
+                  '/** @type {Window & { wb?: Wb }} */')
+        self.assertEqual(strip_js_comments(source), 'a(); \nb(  "https://h/p", \'it\\\'s // kept\', `t // ${1}`);\n ')
+
+    def test_calls_in_every_spelling(self):
+        source = "await wb.mcp.callTool?.(x);\nwb\n  .conversations\n  .prepareInput({});\nwb?.config?.get(k);\n" \
+                 "if (wb.navigation?.openExternal) go();"
+        self.assertEqual(sorted(".".join(m) for m in BRIDGE_CALL.findall(source)),
+                         ["config.get", "conversations.prepareInput", "mcp.callTool"])
+
+    def test_aliases_are_found(self):
+        for line in ["const m = wb.mcp;", "const { mcp } = wb;", "const call = wb.mcp.callTool;",
+                     "const { wb: bridge } = this.options;", "use(wb.mcp);", "x = this.options.wb;",
+                     "const m = wb?.mcp;", "const list = [wb.connectors];"]:
+            with self.subTest(line):
+                self.assertIsNotNone(BRIDGE_ALIAS.search(line))
+
+    def test_the_shell_s_own_spellings_are_no_aliases(self):
+        for line in ["const { wb } = this.options;", "const { wb, server } = this.options;", "await wb.mcp.list();",
+                     "new Host({ wb, server });", "if (wb.navigation?.openExternal) go();", "if (a === wb) go();",
+                     "const { wb } =  (window);", "readAppearance(wb);", "x = () => wb.mcp.list();"]:
+            with self.subTest(line):
+                self.assertIsNone(BRIDGE_ALIAS.search(line))
 
 
 class BuddyAppSchemaTest(unittest.TestCase):
@@ -706,6 +789,9 @@ class BuddyAppExporterTest(unittest.TestCase):
                 self.with_app(csp=dict(csp, script_domains=["https://cdn.example", "https://www.workbuddy.cn"])), None),
             "prompts/m.txt holds 16001 characters, more than 16000": (None, self.files(**{
                 "prompts/m.txt": ("字" * 16_001).encode()})),
+            # 16,000 code points, but the emoji is two UTF-16 code units.
+            "prompts/m.txt holds 16001 characters, more than 16000 \\(UTF-16": (None, self.files(**{
+                "prompts/m.txt": ("字" * 15_999 + "😀").encode()})),
             "has no app.html, the page that loads the studio UI": (None, self.files(**{"shell/app.html": None})),
             "shell/app.html loads host.buddy_app.studio_url in no module script(?# only main.js names it)": (None, self.files(**{
                 "shell/app.html": b"<head></head>", "shell/main.js": self.STUDIO.encode()})),
@@ -713,6 +799,12 @@ class BuddyAppExporterTest(unittest.TestCase):
                 "shell/app.html": f'<head></head><!-- <script type="module" src="{self.STUDIO}"> -->'.encode()})),
             "in no module script(?# a classic script loads it)": (None, self.files(**{
                 "shell/app.html": f'<head></head><script src="{self.STUDIO}"></script>'.encode()})),
+            "in no module script(?# only a template holds it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><template><script type="module" src="{self.STUDIO}"></script>'
+                                  f'</template>'.encode()})),
+            "in no module script(?# only a noscript holds it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><noscript><script type="module" src="{self.STUDIO}"></script>'
+                                  f'</noscript>'.encode()})),
             "has no index.html": (None, self.files(**{"shell/index.html": None})),
             "needs one <head>": (None, self.files(**{"shell/index.html": b"<html></html>"})),
             "loads wb.js itself": (None, self.files(**{
@@ -723,8 +815,15 @@ class BuddyAppExporterTest(unittest.TestCase):
                 self.export(config, files)
 
     def test_a_prompt_may_fill_the_limit(self):
-        files = self.export(files=self.files(**{"prompts/m.txt": ("字" * 16_000).encode()}))
-        self.assertEqual(len(files["extensions/buddy-app-x/prompts/m.txt"].decode()), 16_000)
+        for text in ("字" * 16_000, "字" * 15_998 + "😀"):
+            with self.subTest(code_points=len(text)):
+                files = self.export(files=self.files(**{"prompts/m.txt": text.encode()}))
+                self.assertEqual(files["extensions/buddy-app-x/prompts/m.txt"].decode(), text)
+
+    def test_a_module_script_after_a_template_still_counts(self):
+        page = f'<head></head><template><script type="module" src="./x.js"></script></template>' \
+               f'<script type="module" src="{self.STUDIO}"></script>'
+        self.export(files=self.files(**{"shell/app.html": page.encode()}))
 
     def test_it_ships_no_skill(self):
         from exporters import buddy_app

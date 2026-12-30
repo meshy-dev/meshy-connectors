@@ -108,10 +108,15 @@ export async function connectedElsewhere(wb, signal) {
 
 /**
  * The id `wb.mcp.callTool` takes for Meshy's server. WorkBuddy names it, so it
- * is looked up: by the connector's name first, which also finds a server that
- * has not started and lists no tools yet, else by the studio's own tool. A
- * user may have connected both Meshy sites, and both offer that tool; the
- * name picks this site's, and so the account the page checked.
+ * is looked up, and a server that has not started lists no tools yet:
+ *
+ * 1. the id the app declares its MCP resource by, `connector:<key>`;
+ * 2. else a server named after the connector, or whose id is its key;
+ * 3. else a server that offers the studio's own tool.
+ *
+ * A user may have connected both Meshy sites, both offering that tool, or
+ * added a server of their own under the connector's key; the first two steps
+ * pick this site's connector, and so the account the page checked.
  *
  * @param {Wb} wb
  * @returns {Promise<string | null>}
@@ -121,11 +126,9 @@ export async function findServer(wb) {
     (server) => server.allowed
   );
   const found =
+    servers.find((server) => server.id === `connector:${CONNECTOR_ID}`) ??
     servers.find(
-      (server) =>
-        server.name === CONNECTOR_ID ||
-        server.id === CONNECTOR_ID ||
-        server.id.endsWith(`:${CONNECTOR_ID}`)
+      (server) => server.name === CONNECTOR_ID || server.id === CONNECTOR_ID
     ) ??
     servers.find((server) =>
       server.tools?.some((tool) => tool.name === OPENING_TOOL)
