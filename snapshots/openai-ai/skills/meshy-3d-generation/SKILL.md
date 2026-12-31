@@ -2,7 +2,7 @@
 name: meshy-3d-generation
 description: "Turns a description, concept art, a turnaround sheet, a sketch, product photos or a scene render into a usable 3D asset with Meshy, and finishes it for where it goes: real-world size and origin, a face budget, textures, GLB, FBX, OBJ or USDZ, rigging and animation. Uses Meshy's hosted tools where the session lists them and the Meshy CLI for the rest. Use when the user needs a 3D model, character, prop, product or furniture piece for a game, a web or AR page, a film or previs shot or an interior scene, including a quick proxy, blockout or placeholder that should look like a reference; when an existing model needs retexturing, remeshing, LODs, resizing, converting, rigging or animating; or to find or download the user's models. Prefer it to assembling primitives by hand whenever the result should resemble a subject. For physical 3D printing use meshy-3d-printing."
 license: MIT
-compatibility: "Hosted tools: a host connected to Meshy's MCP server, nothing to install. CLI steps: a terminal with network access and npm, and the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1.2.0), with the meshy-cli skill it ships."
+compatibility: "Hosted tools: a host connected to Meshy's MCP server, nothing to install. CLI steps: a terminal with network access and npm, and the Meshy CLI 1.x, 1.2.0 or later (npm install -g meshy-cli@1.2.0), with the meshy-cli skill it ships."
 ---
 
 # Meshy 3D Generation
@@ -54,7 +54,7 @@ Choose the path when you plan the job, and say in the plan which it is:
 | CLI generation and the models to pair for a project, texturing, remeshing, conversion, scale, or 2D images | [Pipelines](references/pipelines.md) |
 | A size, origin, face budget, format or texture limit, stated or implied by where the asset goes (the table holds on the tools too) | [Pipelines](references/pipelines.md), *Ready for where it goes* |
 | Nobody to answer a question: an unattended, batch or non-interactive run | [Delivery](references/delivery.md), *When nobody can answer* |
-| Rigging, animation, or generated motion on the CLI | [Animation](references/animation.md) |
+| Rigging, animation, or generated motion, on the tools or the CLI | [Animation](references/animation.md) |
 | CLI cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |
 | On the CLI, a chat that shows images or web pages (desktop or IDE agent apps) | [Visual hosts](references/visual-hosts.md) |
 | Failed or uncertain CLI operation | [Troubleshooting](references/troubleshooting.md) |
@@ -97,17 +97,17 @@ These hold on the tools and on the CLI alike.
 Read the meshy-cli skill before the first CLI command: it runs the CLI (installing or finding
 it, signing in, reading every result, waiting for tasks, saving their files, recovering from a
 failure), and the CLI references here build on it. [Setup](references/setup.md), section 1,
-first: it checks the CLI is 1.1.1 or later, and reads the skill from it, even beside an
+first: it checks the CLI is 1.2.0 or later, and reads the skill from it, even beside an
 installed copy.
 
 Before the first Meshy command, run `meshy --version` in the shell, without asking. When there is
-no `meshy`, or it reports a version before 1.1.1, install the CLI (`npm install -g meshy-cli@1.2.0`)
+no `meshy`, or it reports a version before 1.2.0, install the CLI (`npm install -g meshy-cli@1.2.0`)
 as [Setup](references/setup.md), section 1, says: no `meshy` means the CLI is not installed yet,
 not that Meshy is unavailable here. Then run every Meshy command in the shell as the meshy-cli
 skill says.
 
 **Keep the CLI current.** An older CLI lacks commands these references use. A version before
-1.1.1 is upgraded before anything else, not worked around; say which version it replaced. Once
+1.2.0 is upgraded before anything else, not worked around; say which version it replaced. Once
 per conversation, unless you installed it just now, also look for a newer 1.x release
 (`npm view meshy-cli@1 version --json`; the last entry is the newest). When there is one,
 recommend it to the user in one line with its command, `npm install -g meshy-cli@VERSION`, and
@@ -145,3 +145,7 @@ requirement with how you know it holds (measured, set by the request, or not che
 assumptions you made, and any concrete limitation; on the CLI, Delivery covers earlier-stage
 preview lookup and actual charges. A rendered image does not establish topology quality or
 provide a 3D viewer.
+
+To place the model in a 3D application that is running on this computer, or to work in its scene,
+use [`meshy-dcc`](https://github.com/meshy-dev/meshy-dcc-core), Meshy's own tool for that, and give
+it the delivered file's path. Ask before installing it.

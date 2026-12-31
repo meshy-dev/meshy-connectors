@@ -66,10 +66,13 @@ Spend rules. Every other page defers to these:
   deliver what exists, and say what differs and what the fix would cost.
 - **One pause inside an agreed plan is not about cost:** a reference image is shown, and the
   model waits until the user approves it (unless nobody can answer, below).
-- **Exit 9 (`error.code: "credit"`) stops new paid submissions:** keep everything already
-  produced, report what is missing and the cause `error.details.code` gives
-  (`insufficient_credits`, `credit_limit_reached` or `plan_upgrade_required`; see
-  [troubleshooting](troubleshooting.md)), and point at the account page rather than retrying. A budget that would
+- **Exit 9 (`error.code: "credit"`) stops the request it refused:** keep everything already
+  produced, report what is missing and the cause `error.details.code` gives, and do not send that
+  request again until the cause is gone ([troubleshooting](troubleshooting.md)).
+  `plan_upgrade_required` stops only that step (a kind of task, a model or a download the plan
+  does not cover) and the steps that depend on it; the others go on. Any other exit 9
+  (`insufficient_credits`, `credit_limit_reached`, or no code at all) stops every new paid
+  submission: point at the account page rather than retrying. A budget that would
   cover something is not consent to it: when the plan does not include an image model, another
   model is offered with its price like any other change, and run only on the user's yes.
 
@@ -101,8 +104,14 @@ approval.
 ## Waiting: the CLI polls, you narrate
 
 `create` returns an accepted ID; `tasks wait` on it (for Creative Lab, the product's own `wait`)
-blocks until the task is terminal and polls internally, at the pace the API asks for. Do not write a polling loop, do not shorten `--timeout` to poll by hand,
-and do not finish your turn while a stage is still unfinished.
+blocks until the task is terminal and polls internally, at the pace the API asks for. Do not write
+a polling loop, and do not finish your turn while a stage is still unfinished.
+
+Keep each wait below your shell tool's own time limit, and repeat it until the task ends: where a
+command may run for two minutes, `--timeout 100` instead of the recipes' 600. A wait that reaches
+its own `--timeout` reports the task and exits 8; one that the shell kills reports nothing. A
+create whose command was killed is looked up, never sent again to find out
+([troubleshooting.md](troubleshooting.md), *A create that was cut off*).
 
 Say what is running before each wait — the stage, the task ID and that generation typically
 takes minutes — and report the outcome after it returns. A stage transition or a real status
@@ -206,11 +215,21 @@ meshy tasks list --type image-to-3d --page-size 10 --format json
    file must be GLB or glTF (rigging, UV unwrap and multicolor: GLB); an STL, OBJ or FBX needs an
    http(s) URL or the task it came from.
 
-Meshy keeps a task's files for at most 3 days (Enterprise accounts longer); the task's
-`expires_at` says when. An older task answers not found (exit 5) and can no longer be chained by
-ID: pass the delivered local GLB or glTF to
-`--model-url` instead, and only if there is none, say that the model has to be generated again
-and what that costs.
+How long Meshy keeps a task depends on how it was made
+(<https://docs.meshy.ai/en/api/v2/asset-retention>):
+
+- A model made by the hosted tools, or by a Text to 3D or Image to 3D create of a CLI signed in with
+  a browser, also appears in the user's Meshy account on the web, and stays as long as the models
+  they make there.
+- Any other task, and every task made with an API key, is kept for 3 days, or 14 days on a Studio
+  team. Enterprise accounts can keep theirs indefinitely.
+
+The task's `expires_at` says when its file links stop working. Save what the job still needs before
+then. A task that is gone answers not found (exit 5) and can no longer be chained by ID. Before you
+propose to generate it again, look for what is left: a delivered GLB or glTF, which goes to
+`--model-url`, then the model in the user's Meshy account (`list_tasks`, where the session lists the
+hosted tools; otherwise ask the user to look on the Meshy website). Only when neither has it, say
+that the model has to be generated again and what that costs.
 
 Then run the one step that is actually missing: `remesh` for a polygon budget (by `--model-url`
 with the saved GLB for a Meshy T3 Preview task, which remesh refuses by ID), `convert` for a

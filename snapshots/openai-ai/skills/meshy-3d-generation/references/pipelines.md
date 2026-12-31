@@ -24,14 +24,14 @@ human-readable progress text.
 | A model whose exact shape matters: proportions, depth, sides or back one picture cannot show | multi-view text-to-image or image-to-image → the user approves the views → multi-image-to-3d from that task | see *Start from an image* below |
 | A model of a specific object in a photo: concept art, a product shot, a catalogue photo | image-to-3d, textured by default (`--should-texture=false` for a draft) | one clean reference, whole subject visible; pick the models by project (below) |
 | A model from multi-view images of one object (front, side, back) | multi-image-to-3d | every view shows the same object; front first |
-| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1` in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
+| A game character to rig and animate, from an image | image-to-3d with smart topology (`--ai-model meshy-t2.5`) and `--texture-model meshy-n1`, a humanoid in A/T pose, then rigging | set `--target-polycount`; Meshy T2.5, not the default low-poly model: a Meshy T3 Preview quad mesh rigs without finger bones; see [animation](animation.md) |
 | An indie game asset, many props for a game scene, or user-generated content, from images | image-to-3d with the default low-poly model (`--ai-model meshy-smart-topology-latest`) and `--texture-model meshy-n1 --topology triangle` | one task per prop |
 | Many drafts at a low cost | image-to-3d with `meshy-6-lite` geometry and texture | recipe under *Single image* below |
 | A new look for a model that exists | retexture that task or file | text prompt, style image, or photos of the real object |
 | A low-poly / game-ready asset on a budget | image-to-3d as in the game rows above, or text-to-3d with `--ai-model meshy-smart-topology-latest --topology triangle --target-polycount N`, or remesh a standard model the user already has | ranges under *Single image* below; mobile/web budgets sit at the low end |
 | An LOD chain from a model that exists | remesh the **existing** task, once per level | never regenerate for a second LOD; a Meshy T3 Preview task is remeshed from its GLB (*Texture, topology, formats and scale*) |
-| A character that must move, or new actions for a rig | textured humanoid in A/T pose → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
-| A motion clip without a character | text-to-motion | see [animation](animation.md) |
+| A character that must move, or new actions for a rig | textured humanoid in A/T pose, or a four-legged animal standing → rigging → bundled walk/run, a library action, or a generated motion | see [animation](animation.md) |
+| A motion clip without a character, or a character moving as a person does in a video | text-to-motion; video-to-motion | see [animation](animation.md) |
 | A UV-unwrapped white model to texture elsewhere | uv-unwrap | GLB, at most 40,000 faces |
 | A different format / size of an existing asset | convert / resize on that task | one step, no regeneration |
 | A concept image or a style reference on its own | text-to-image / image-to-image | see *2D images* below |
@@ -159,7 +159,10 @@ object: `status`, `progress`, `input` (the request), `output` (the files and res
 until it SUCCEEDED), `consumed_credits` and `task_error`. Every later create chains by ID
 (`--input-task-id`, `--rig-task-id`), and every chained create has a
 **new** ID to wait on. `create --wait` waits in the same command; the recipes keep create and
-wait apart so the ID is in your notes before the wait starts. A job that starts from an
+wait apart so the ID is in your notes before the wait starts. Keep `--timeout` below the time limit
+of your shell tool, and repeat the wait ([delivery](delivery.md), *Waiting*). A create that may have
+to be sent again, because its command can be cut off, gets an `--operation-id`
+([troubleshooting](troubleshooting.md), *A create that was cut off*). A job that starts from an
 existing task needs no new generation step: `tasks get` or `tasks wait` on that task.
 
 ## Text and image models
@@ -172,7 +175,8 @@ meshy text-to-3d create --prompt "MODEL_DESCRIPTION" --texture-model meshy-7 --e
 ```
 
 Text-to-3d produces every format but 3MF unless `--target-formats` narrows it. For a humanoid
-intended for rigging, add `--pose-mode a-pose` or `t-pose`. It also takes the smart topology
+intended for rigging, add `--pose-mode a-pose` or `t-pose`; for a four-legged animal leave the
+flag out and ask in the prompt for it standing on all four legs. It also takes the smart topology
 models with the polygon and topology rules described for images below, or on the default model the
 paid `--geometry-resolution 2k|4k`. For an untextured mesh pass `--should-texture=false` and no
 texture flags. The older two steps (`--mode preview`, then `--mode refine --preview-task-id`)
@@ -195,8 +199,8 @@ triangles with `--topology triangle` (default 15,000), or 100–15,000 quads wit
 topology (default 7,500). Named, `meshy-t3-preview` takes the same; `meshy-t2.5` takes 100–30,000
 triangles (default 15,000) and `meshy-t2` 100–15,000 (default 4,000). Standard models need a
 later remesh for polygon control. `--geometry-resolution 2k|4k` adds a paid high-detail geometry
-pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A game
-character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
+pass on `meshy-7.5` (the default) or `meshy-7.1` only; never combine it with smart topology. A
+humanoid game character to rig (`meshy-t2.5` with `meshy-n1`), then an indie game asset, many props or
 user-generated content (the default low-poly model with `meshy-n1` and `--topology triangle`):
 
 ```bash
@@ -217,9 +221,10 @@ meshy image-to-3d create --image-url "PHOTO_PATH" --ai-model meshy-6-lite --text
 
 **Multiple views:** supply one to four consistent views of the same object, front first, one
 `--image-urls` per view; it is textured by default like a single image.
-`--geometry-resolution 2k` is the paid high-detail pass here (no 4k). A real object from 2 to 4
-photos is `meshy-7.5` with `meshy-7`; `--texture-model meshy-n1` also paints from every view, and
-`meshy-6-lite` is not offered as a texture model here.
+`--geometry-resolution 2k|4k` is the paid high-detail pass here too, 4k on `meshy-7.5` (the
+default) only. A real object from 2 to 4 photos is `meshy-7.5` with `meshy-7`;
+`--texture-model meshy-n1` also paints from every view, and `meshy-6-lite` is not offered as a
+texture model here.
 
 ```bash
 meshy multi-image-to-3d create --image-urls "FRONT_PATH" --image-urls "SIDE_PATH" --image-urls "BACK_PATH" --texture-model meshy-7 --enable-pbr --texture-resolution 4k --target-formats glb --format json
@@ -236,7 +241,8 @@ meshy multi-image-to-3d create --input-task-id VIEWS_TASK_ID --should-texture=fa
 
 Image-to-3d takes a task that produced exactly one image; a multi-view image task feeds
 multi-image-to-3d instead. Use the resulting 3D task for retexture, not the 2D task. For
-single-image humanoids, `--pose-mode a-pose` is available.
+single-image humanoids, `--pose-mode a-pose` is available; a four-legged animal to rig goes
+without it, from a picture of it standing on all four legs.
 
 ## Texture, topology, formats and scale
 
@@ -278,7 +284,8 @@ RESOURCE create` lists every option.
 **UV unwrap:** outputs an untextured UV white model for external texturing; requires GLB and at
 most 40,000 faces, and takes no Meshy T3 Preview quad mesh (one made with `--topology triangle`
 works). The API does not report a face count, so count the GLB itself: download the
-source model (free), check it locally, then submit:
+source model (no credits, though the plan may count the download or refuse it, as
+[troubleshooting](troubleshooting.md) says), check it locally, then submit:
 
 ```bash
 meshy download SOURCE_ID --asset model_urls.glb -o "JOB_DIR/source-SOURCE_ID.glb" --workspace "WORKSPACE" --format json
@@ -342,23 +349,28 @@ meshy convert create --input-task-id RESIZE_ID --target-formats fbx --format jso
 ```
 
 Remesh comes before the resize: the API sizes a remeshed model by a resize of the remesh task.
-Rigging refuses a task resized to a size you set, so a character gets its height from
-`rigging create --height-meters` ([animation](animation.md)).
+For a character that will be rigged, set its height with `rigging create --height-meters`
+([animation](animation.md)). Use `resize` for a static character that needs a specific size.
 
-**Faces.** A budget named up front belongs in the create (`--ai-model meshy-smart-topology-latest`,
+**Faces.** A budget named up front belongs in the create, not a second paid remesh:
+image-to-3d and text-to-3d take a smart topology model (`--ai-model meshy-smart-topology-latest`,
 `meshy-t2.5` for a character to rig, or the smart topology model the user named, with
-`--target-polycount`), which image-to-3d and text-to-3d take; multi-image-to-3d and a model that
-already exists get a remesh (a Meshy T3 Preview task by its GLB, above). On Meshy T3 Preview's
-default quads the target counts quads, two triangles each: for a budget in triangles add
-`--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
+`--target-polycount`); multi-image-to-3d takes no smart topology model, so pass `--should-remesh`
+with `--target-polycount` (100–300,000) and `--topology triangle|quad` on the create instead
+(with `--texture-model meshy-n1`, a remeshed create takes `--topology triangle` only, not `quad`;
+`meshy-6-lite` remeshes by default). Keep a separate `remesh` for a model that already exists (a
+Meshy T3 Preview task by its GLB, above) or approved rework after measuring the result. On Meshy
+T3 Preview's default quads the target counts quads, two triangles each: for a budget in triangles
+add `--topology triangle`. Aim a little under the limit: the count is a target, not a cap.
 
 **Texture.** The API's default is a 2k (2048 px) base color, which is what the web, AR, product
 pages and most game assets take: leave `--texture-resolution 4k` out of the recipes above for
 them. Meshy makes no texture smaller than 2k; a 1024 px limit is a local downscale, or a limit to
 report as not met.
 
-**Then measure the model before it goes to the user's path.** It is free, local and needs no
-sign-in. Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
+**Then measure the model before it goes to the user's path.** Measuring is free, local and needs no
+sign-in; the download can count or be refused where the plan counts them, and then the measured file
+is copied to the user's path, not saved again ([troubleshooting](troubleshooting.md)). Save the candidate into `JOB_DIR` first: a path that holds one task's file refuses
 another task's (exit 11), so a corrected model could not replace a file already delivered.
 
 ```bash
@@ -375,7 +387,8 @@ result gives, its materials beside it, or its textures come back unmeasured. For
 lists one, else the GLB of the convert's `--input-task-id` (the resize task of the recipe above),
 and report the numbers as measured on that GLB, with the delivered file a conversion of it.
 Either way, the delivery to the requested path comes from the task that holds the requested
-format (*Asset delivery and recovery*, below).
+format (*Asset delivery and recovery*, below), or is the copy of the measured file where downloads
+are counted.
 
 It reads a GLB, glTF, OBJ or STL and reports numbers; it never says pass or fail. Compare each
 number with the request yourself, and report each requirement with how you know it:
@@ -428,7 +441,7 @@ object as transparent cutouts, on either command; drop `--aspect-ratio`, which i
 meshy text-to-image create --ai-model gpt-image-2-5-flare --prompt "VIEWS_DESCRIPTION" --generate-multi-view --format json
 ```
 
-A character concept adds `--pose-mode a-pose`; a nano-banana model then renders at 3:4 whatever
+A humanoid character concept adds `--pose-mode a-pose`; a nano-banana model then renders at 3:4 whatever
 the aspect ratio says. Images come back as transparent PNGs by default; `--background opaque`
 keeps the generated background. Image-to-image takes one to five references, one
 `--reference-image-urls` per image. A finished image task can feed image-to-image with
@@ -462,12 +475,17 @@ of megabytes. To take specific files use `meshy download`: `--list` shows the fi
 really has (`result.files[].key`), `--asset KEY` takes one (repeat it for more),
 `--asset model_urls.obj` into a directory takes an OBJ with its MTL and textures, and
 `--asset thumbnail_url` takes the preview. `download` writes the same kind of sidecar. Asset keys
-come from `--list`, never from guesswork. Every writing command carries `--workspace WORKSPACE`.
+come from `--list`, never from guesswork; for a task whose files came without links, which the list
+leaves out, they are in [troubleshooting](troubleshooting.md). Every writing command carries `--workspace WORKSPACE`.
 A `tasks get -o` of a task that has not succeeded yet answers `downloads.state: "not_ready"`
 with exit 0 and a `task_not_ready` warning, and `download` exits 8, so `wait` first.
 
-Rerunning the same `-o` for the same task is safe and free; anything else already at a target is
-refused (exit 11). While Meshy keeps the task ([delivery](delivery.md)), `tasks get -o` and
-`download` fetch its files again, so never regenerate a model to obtain a file. Existing files,
+Rerunning the same `-o` for the same task is safe and spends no credits: it fetches again and
+replaces the files its earlier save listed. A task that came without links to its files, such as
+a model made on some plans, has each file handed out again, which can count as another download
+or be refused ([troubleshooting](troubleshooting.md)), so do not rerun a save that finished.
+Anything else already at a target is refused (exit 11). While Meshy keeps the task
+([delivery](delivery.md)), `tasks get -o` and `download` fetch its files again, so never
+regenerate a model to obtain a file. Existing files,
 part-way transfers, task failures, interrupted waits and unknown submissions follow
 [troubleshooting](troubleshooting.md); a failed local save does not erase a remote task.
