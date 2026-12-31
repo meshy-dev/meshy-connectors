@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "id": "meshy-3d",
+  "name": "Meshy 3D",
+  "version": "2.0.0",
+  "brand": {
+    "title": "Meshy 3D",
+    "description": "用文字或图片生成 3D 模型，查看、贴图、绑骨并下载。",
+    "descriptionEn": "Create 3D models from text or pictures, then view, texture, rig and download them."
+  }
+}

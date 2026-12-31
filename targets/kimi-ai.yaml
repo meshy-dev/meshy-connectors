@@ -7,8 +7,6 @@ layers: [site/ai, host/kimi]
 id: meshy
 version: 0.1.5
 published: false
-mcp:
-  server_key: meshy
 host:
   kimi:
     website_url: https://www.meshy.ai

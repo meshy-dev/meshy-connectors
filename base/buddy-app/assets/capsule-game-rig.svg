@@ -1,0 +1,11 @@
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="11.5" cy="14.9895" rx="2" ry="1.98947" fill="currentColor"/>
+<circle cx="19.75" cy="4.75" r="1.75" fill="currentColor"/>
+<circle cx="3.75" cy="12.25" r="1.75" fill="currentColor"/>
+<circle cx="5.75" cy="21.75" r="1.75" fill="currentColor"/>
+<circle cx="18.25" cy="21.25" r="1.75" fill="currentColor"/>
+<circle cx="11.5" cy="3.5" r="2.5" fill="currentColor"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M20.8853 3.89256L18.4499 9.61435C18.1362 10.3515 17.3256 10.743 16.5532 10.5304L6.58982 7.7886C6.39376 7.73464 6.18843 7.83637 6.11257 8.02503L4.22322 12.7235L3.10986 12.2758L4.99921 7.57733C5.30266 6.82269 6.12399 6.4158 6.90821 6.6316L16.8716 9.37341C17.0647 9.42655 17.2673 9.32868 17.3458 9.1444L19.7811 3.42261L20.8853 3.89256Z" fill="currentColor"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M18.6582 14.7502C18.9328 14.7202 19.1545 14.9709 19.091 15.2397L17.8677 20.4246L19.0356 20.7002L20.259 15.5153C20.5127 14.4399 19.6261 13.4372 18.5278 13.5573L5.1235 15.0234C4.13246 15.1318 3.48079 16.1103 3.76282 17.0665L4.97293 21.1696L6.12392 20.8301L4.9138 16.7271C4.84329 16.488 5.00621 16.2434 5.25397 16.2163L18.6582 14.7502Z" fill="currentColor"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M10.9 13.9999L10.9 4.99987H12.1L12.1 13.9999H10.9Z" fill="currentColor"/>
+</svg>

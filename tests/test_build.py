@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build  # noqa: E402
 import cli_skills  # noqa: E402
+
+# Bridge methods the Buddy app's shell calls but does not ask for, and why.
+OPTIONAL_BRIDGE_METHODS = {
+    "navigation.openExternal": "an advanced permission WorkBuddy grants apart; the shell uses it only where offered",
+}
+# `.` or `?.`, with any white space around it.
+_MEMBER = r"\s*\??\.\s*"
+# wb.<namespace>.<method>( and wb.<namespace>.<method>?.(
+BRIDGE_CALL = re.compile(r"\bwb" + _MEMBER + r"([a-z][A-Za-z]*)" + _MEMBER + r"([a-z][A-Za-z]*)\s*(?:\?\.\s*)?\(")
+BRIDGE_ALIAS = re.compile(
+    # x = wb, x = wb.<namespace>, x = wb.<namespace>.<method>, { … } = wb
+    r"(?<![=!<>])=(?![=>])\s*(?:[\w$]+" + _MEMBER + r")*\bwb\b(?:" + _MEMBER + r"[\w$]+){0,2}\s*[;,)\]}]"
+    # { wb: other }
+    r"|\bwb\s*:"
+    # a namespace passed on: f(wb.<namespace>), [wb.<namespace>]
+    r"|\bwb" + _MEMBER + r"[\w$]+\s*[,)\]}]"
+)
+
+
+def strip_js_comments(source):
+    """`source` without its // and /* */ comments; string and template literals
+    stay as they are. Enough for the shell, which has no regular expression
+    literals."""
+    out, i = [], 0
+    while i < len(source):
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            i = len(source) if end < 0 else end
+        elif source.startswith("/*", i):
+            end = source.find("*/", i + 2)
+            if end < 0:
+                raise ValueError("an unclosed /* comment")
+            out.append(" ")
+            i = end + 2
+        elif source[i] in "'\"`":
+            end = i + 1
+            while end < len(source) and source[end] != source[i]:
+                end += 2 if source[end] == "\\" else 1
+            out.append(source[i:end + 1])
+            i = end + 1
+        else:
+            out.append(source[i])
+            i += 1
+    return "".join(out)
 
 
 class MergeTest(unittest.TestCase):
@@ -181,6 +226,136 @@ class TargetsTest(unittest.TestCase):
         chinese, english = json.loads(cn["locales/zh-CN.json"]), json.loads(cn["locales/en-US.json"])
         self.assertEqual({key: cn_interface[key] for key in chinese}, chinese)
         self.assertEqual({key: ai_interface[key] for key in english}, english)
+
+    def test_every_target_takes_its_connector_key_from_its_layers(self):
+        # One key per site (and per env), so the connector package and the
+        # Buddy app that names its connector cannot drift apart.
+        for path in sorted(build.TARGETS.glob("*.yaml")):
+            with self.subTest(target=path.stem):
+                self.assertNotIn("server_key", build.load_yaml(path).get("mcp", {}))
+
+    def test_the_buddy_app_works_through_the_connector_workbuddy_cn_ships(self):
+        app, connector = build.render("buddy-app-cn"), build.render("workbuddy-cn")
+        key = connector.config["mcp"]["server_key"]
+        self.assertEqual(list(json.loads(connector.files["mcp.json"])["mcpServers"]), [key])
+        self.assertEqual(json.loads(connector.files["connector-meta.json"])["source"], key)
+        root = "extensions/buddy-meshy-3d"
+        extension = json.loads(app.files[f"{root}/extension.json"])
+        self.assertEqual(extension["resources"], {"connectors": [key], "mcp": [f"connector:{key}"]})
+        self.assertEqual(json.loads(app.files[f"{root}/distribution.request.json"])["grantedResources"],
+                         {"connectors": [key]})
+        self.assertIn(f'export const CONNECTOR_ID = "{key}";'.encode(),
+                      app.files[f"{root}/workbench/studio/connection.js"])
+
+    def test_the_buddy_app_pins_its_studio_ui_and_leaves_no_variable(self):
+        rendered = build.render("buddy-app-cn")
+        page = rendered.files["extensions/buddy-meshy-3d/workbench/studio/app.html"]
+        self.assertIn(f'src="{rendered.config["host"]["buddy_app"]["studio_url"]}"'.encode(), page)
+        self.assertEqual([path for path, data in rendered.files.items()
+                          if build.VARIABLE.search(data.decode(errors="ignore"))], [])
+
+    def test_the_buddy_app_asks_for_every_bridge_method_its_shell_calls(self):
+        """The package asks for every bridge method the shell calls, and no other.
+
+        The scan relies on a convention the shell keeps, which this test holds
+        it to: the shell reaches WorkBuddy's bridge only as
+        `wb.<namespace>.<method>(…)`, under the name `wb`. It never assigns or
+        destructures `wb`, a namespace or a method of it into another name, and
+        never passes a namespace on, so no call escapes the scan by an alias.
+        Comments are left out before the scan. OPTIONAL_BRIDGE_METHODS lists
+        the methods called but not asked for.
+        """
+        config = build.render("buddy-app-cn").config["host"]["buddy_app"]
+        shell = strip_js_comments("\n".join(
+            path.read_text() for path in sorted((build.BASE / config["source"] / "shell").glob("*.js"))))
+        self.assertEqual([m.group(0) for m in BRIDGE_ALIAS.finditer(shell)], [], "the bridge under another name")
+        called = {".".join(m) for m in BRIDGE_CALL.findall(shell)}
+        asked, optional = set(config["permissions"]), set(OPTIONAL_BRIDGE_METHODS)
+        self.assertIn("mcp.callTool", called)
+        self.assertEqual(sorted(called - optional - asked), [], "called but not asked for")
+        self.assertEqual(sorted(asked - called), [], "asked for but never called")
+        self.assertEqual(sorted(optional - called), [], "listed as optional but never called")
+        self.assertEqual(sorted(optional & asked), [], "listed as optional but asked for")
+
+
+class BridgeScanTest(unittest.TestCase):
+    def test_comments_go_and_strings_stay(self):
+        source = ('a(); // wb.x.y(\nb(/* wb.z.w( */ "https://h/p", \'it\\\'s // kept\', `t // ${1}`);\n'
+                  '/** @type {Window & { wb?: Wb }} */')
+        self.assertEqual(strip_js_comments(source), 'a(); \nb(  "https://h/p", \'it\\\'s // kept\', `t // ${1}`);\n ')
+
+    def test_calls_in_every_spelling(self):
+        source = "await wb.mcp.callTool?.(x);\nwb\n  .conversations\n  .prepareInput({});\nwb?.config?.get(k);\n" \
+                 "if (wb.navigation?.openExternal) go();"
+        self.assertEqual(sorted(".".join(m) for m in BRIDGE_CALL.findall(source)),
+                         ["config.get", "conversations.prepareInput", "mcp.callTool"])
+
+    def test_aliases_are_found(self):
+        for line in ["const m = wb.mcp;", "const { mcp } = wb;", "const call = wb.mcp.callTool;",
+                     "const { wb: bridge } = this.options;", "use(wb.mcp);", "x = this.options.wb;",
+                     "const m = wb?.mcp;", "const list = [wb.connectors];"]:
+            with self.subTest(line):
+                self.assertIsNotNone(BRIDGE_ALIAS.search(line))
+
+    def test_the_shell_s_own_spellings_are_no_aliases(self):
+        for line in ["const { wb } = this.options;", "const { wb, server } = this.options;", "await wb.mcp.list();",
+                     "new Host({ wb, server });", "if (wb.navigation?.openExternal) go();", "if (a === wb) go();",
+                     "const { wb } =  (window);", "readAppearance(wb);", "x = () => wb.mcp.list();"]:
+            with self.subTest(line):
+                self.assertIsNone(BRIDGE_ALIAS.search(line))
+
+
+class BuddyAppSchemaTest(unittest.TestCase):
+    # Through build.render, as a target is built: the layers' and the target's
+    # own checks, then the merged config's.
+    def render_with(self, change):
+        target = build.load_yaml(build.TARGETS / "buddy-app-cn.yaml")
+        change(target["host"]["buddy_app"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "buddy-app-cn.yaml").write_text(json.dumps(target))
+            with mock.patch.object(build, "TARGETS", Path(tmp)):
+                return build.render("buddy-app-cn")
+
+    def test_the_target_as_it_is_renders(self):
+        self.render_with(lambda app: None)
+
+    def test_refusals(self):
+        cases = {
+            "'studio_url' is a required property": lambda app: app.pop("studio_url"),
+            r"host.buddy_app.permissions: 'mcp.list' is not of type 'array'":
+                lambda app: app.update(permissions="mcp.list"),
+            r"host.buddy_app.studio_url: '.*/latest/app.js' does not match":
+                lambda app: app.update(studio_url="https://cdn.meshy.cn/webapp-build-assets/chatgpt-app/latest/app.js"),
+            r"host.buddy_app.csp.connect_domains.0: 'https://cdn.meshy.cn/x' does not match":
+                lambda app: app["csp"].update(connect_domains=["https://cdn.meshy.cn/x"]),
+            r"host.buddy_app: Additional properties are not allowed \('theme' was unexpected": lambda app: app.update(theme="dark"),
+        }
+        for message, change in cases.items():
+            with self.subTest(message), \
+                    self.assertRaisesRegex(build.BuildError, "does not match schema/connector.schema.json(.|\n)*" + message):
+                self.render_with(change)
+
+
+class ReadAppTest(unittest.TestCase):
+    def test_variables_expand_in_the_pages_alone_and_hidden_files_stay_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            for path, text in {"app/shell/main.js": "{{ mcp.server_key }}", "app/prompts/m.txt": "{{ mcp.server_key }}",
+                               "app/.DS_Store": "x", "app/shell/.hidden.js": "x"}.items():
+                (base / path).parent.mkdir(parents=True, exist_ok=True)
+                (base / path).write_text(text)
+            with mock.patch.object(build, "BASE", base):
+                files = build.read_app("app", {"mcp": {"server_key": "key-x"}})
+        self.assertEqual(files, {"prompts/m.txt": b"{{ mcp.server_key }}", "shell/main.js": b"key-x"})
+
+    def test_an_unknown_variable_names_its_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            (base / "app/shell").mkdir(parents=True)
+            (base / "app/shell/app.html").write_text("{{ host.nothing }}")
+            with mock.patch.object(build, "BASE", base), \
+                    self.assertRaisesRegex(build.BuildError, "base/app/shell/app.html: variable"):
+                build.read_app("app", {"host": {}})
 
 
 class WorkBuddyExporterTest(unittest.TestCase):
@@ -487,6 +662,173 @@ class OpenAIExporterTest(unittest.TestCase):
         notes = dict(self.CONFIG["host"]["openai"], release_notes="Now on every paid plan.")
         with self.assertRaisesRegex(ValueError, "plugin.json holds 'paid plan'"):
             self.export(dict(self.CONFIG, host={"ui_cards": True, "openai": notes}))
+
+
+class BuddyAppExporterTest(unittest.TestCase):
+    # Every value differs from every other, and English is the default
+    # language, so a field taken from the wrong one or the wrong language shows.
+    STUDIO = "https://cdn.example/webapp-build-assets/chatgpt-app/" + "a" * 64 + "/app.js"
+    CONFIG = {
+        "id": "app-x", "version": "1.2.3", "published": False, "author": "Author",
+        "display_name": {"zh": "名字", "en": "Name"},
+        "description": {"zh": "描述", "en": "Description"},
+        "examples": {"zh": ["例子"], "en": ["Example"]},
+        "mcp": {"url": "https://mcp.example/mcp", "transport": "streamable-http", "auth": "oauth",
+                "timeout_ms": 1500, "server_key": "key-x"},
+        "assets": {"icon": "assets/icon.svg"},
+        "host": {"ui_cards": True, "buddy_app": {
+            "source": "app", "language": "en", "default_tab": "home",
+            "companion_chat": {"enabled": True, "default_open": False},
+            "permissions": ["mcp.list", "mcp.callTool"],
+            "new_task": {"default_mode": "m", "modes": {"m": {"s": ["t"]}}},
+            "studio_url": STUDIO,
+            "csp": {"script_domains": ["https://cdn.example"], "frame_domains": ["https://f.example"],
+                    "resource_domains": ["https://r.example"], "connect_domains": ["https://c.example"]}}},
+    }
+    KEYS = ["tab.newTask", "tab.studio", "home.header.title", "home.chatInput.placeholder", "home.modes.m.title",
+            "home.scenes.m.s.title", "home.scenes.m.s.templates.t.title", "home.scenes.m.s.templates.t.prompt"]
+
+    def files(self, **changes):
+        files = {
+            "locales/zh-CN.json": json.dumps({k: f"中{k}" for k in self.KEYS}).encode(),
+            "locales/en.json": json.dumps({k: f"en {k}" for k in self.KEYS}).encode(),
+            "prompts/m.txt": b"mode prompt",
+            "assets/mode-m.svg": b"<svg>mode</svg>",
+            "assets/capsule-m-s.svg": b"<svg>scene</svg>",
+            "shell/index.html": b"<html><head><title>x</title></head></html>",
+            "shell/app.html": f'<html><head></head><script type="module" src="{self.STUDIO}"></script></html>'.encode(),
+            "shell/main.js": b"// <head>",
+        }
+        files.update(changes)
+        return {path: data for path, data in files.items() if data is not None}
+
+    def export(self, config=None, files=None):
+        from exporters import buddy_app
+        return buddy_app.export(config or self.CONFIG, {"icon": b"<svg>logo</svg>", "buddy_app": files or self.files()})
+
+    def with_app(self, **changes):
+        return dict(self.CONFIG, host={"ui_cards": True, "buddy_app": dict(self.CONFIG["host"]["buddy_app"], **changes)})
+
+    def test_fields_land_where_workbuddy_reads_them(self):
+        files = self.export()
+        root = "extensions/buddy-app-x"
+        self.assertEqual(sorted(files), ["buddy-app.json"] + [f"{root}/{p}" for p in [
+            "assets/capsule-m-s.svg", "assets/logo.svg", "assets/mode-m.svg", "distribution.request.json",
+            "extension.json", "extension.nls.en.json", "extension.nls.json", "extension.nls.zh-cn.json",
+            "prompts/m.txt", "workbench/studio/app.html", "workbench/studio/index.html", "workbench/studio/main.js"]])
+        self.assertEqual(json.loads(files["buddy-app.json"]), {
+            "manifestVersion": 1, "id": "app-x", "name": "名字", "version": "1.2.3",
+            "brand": {"title": "名字", "description": "描述", "descriptionEn": "Description"}})
+        csp = {"scriptDomains": ["https://cdn.example", "https://www.workbuddy.cn"],
+               "frameDomains": ["https://f.example"], "resourceDomains": ["https://r.example"],
+               "connectDomains": ["https://c.example"]}
+        self.assertEqual(json.loads(files[f"{root}/extension.json"]), {
+            "id": "buddy-app-x", "name": "名字", "version": "1.2.3", "description": "%app.description%",
+            "resources": {"connectors": ["key-x"], "mcp": ["connector:key-x"]},
+            "csp": csp,
+            "ui": {"browserApps": [{
+                "id": "buddy-app-x.app", "name": "名字", "icon": "./assets/logo.svg", "defaultTabId": "home",
+                "when": "buddyApp.loaded.app-x", "companionChat": {"enabled": True, "defaultOpen": False},
+                "tabs": [
+                    {"id": "home", "name": "%tab.newTask%", "url": "/home/app-x", "newTask": {
+                        "title": "%home.header.title%", "placeholder": "%home.chatInput.placeholder%",
+                        "defaultModeId": "m", "workModes": [{
+                            "id": "m", "title": "%home.modes.m.title%", "icon": "./assets/mode-m.svg",
+                            "systemPromptAppendFile": "./prompts/m.txt", "scenes": [{
+                                "id": "m.s", "title": "%home.scenes.m.s.title%",
+                                "icon": "./assets/capsule-m-s.svg", "templates": [{
+                                    "id": "t", "title": "%home.scenes.m.s.templates.t.title%",
+                                    "prompt": "%home.scenes.m.s.templates.t.prompt%"}]}]}]}},
+                    {"id": "studio", "name": "%tab.studio%", "closable": False,
+                     "url": "./workbench/studio/index.html"}]}]},
+            "customFields": {"buddyApp": {"appId": "app-x"}}})
+        self.assertEqual(json.loads(files[f"{root}/distribution.request.json"]), {
+            "grantedPermissions": ["mcp.list", "mcp.callTool"], "grantedResources": {"connectors": ["key-x"]},
+            "csp": csp})
+        english = json.loads(files[f"{root}/extension.nls.en.json"])
+        self.assertEqual(list(english.items())[0], ("app.description", "Description"))
+        self.assertEqual(english["tab.studio"], "en tab.studio")
+        self.assertEqual(list(json.loads(files[f"{root}/extension.nls.zh-cn.json"]).items())[:2],
+                         [("app.description", "描述"), ("tab.newTask", "中tab.newTask")])
+        self.assertEqual(files[f"{root}/extension.nls.json"], files[f"{root}/extension.nls.en.json"])
+        self.assertEqual(files[f"{root}/assets/logo.svg"], b"<svg>logo</svg>")
+        self.assertEqual(files[f"{root}/workbench/studio/index.html"],
+                         b'<html><head><script src="https://www.workbuddy.cn/wb.js"></script><title>x</title></head></html>')
+        self.assertEqual(files[f"{root}/workbench/studio/main.js"], b"// <head>")
+
+    def test_the_language_picks_the_fallback_texts(self):
+        files = self.export(self.with_app(language="zh"))
+        self.assertEqual(files["extensions/buddy-app-x/extension.nls.json"],
+                         files["extensions/buddy-app-x/extension.nls.zh-cn.json"])
+
+    def test_refusals(self):
+        zh = {k: f"中{k}" for k in self.KEYS}
+        csp = self.CONFIG["host"]["buddy_app"]["csp"]
+        cases = {
+            "needs host.buddy_app": (dict(self.CONFIG, host={"ui_cards": True}), None),
+            "no text for home.modes.m.title": (None, self.files(**{"locales/zh-CN.json": json.dumps(
+                {k: v for k, v in zh.items() if k != "home.modes.m.title"}).encode()})),
+            "no use for home.extra": (None, self.files(**{"locales/en.json": json.dumps(
+                dict({k: "x" for k in self.KEYS}, **{"home.extra": "x"})).encode()})),
+            "the description is config's": (None, self.files(**{"locales/zh-CN.json": json.dumps(
+                dict(zh, **{"app.description": "x"})).encode()})),
+            "empty texts for tab.studio": (None, self.files(**{"locales/zh-CN.json": json.dumps(
+                dict(zh, **{"tab.studio": " "})).encode()})),
+            "lacks assets/capsule-m-s.svg": (None, self.files(**{"assets/capsule-m-s.svg": None})),
+            "holds assets/old.svg, which new_task does not name": (None, self.files(**{"assets/old.svg": b"x"})),
+            "lacks prompts/m.txt": (None, self.files(**{"prompts/m.txt": None})),
+            "prompts/m.txt is empty": (None, self.files(**{"prompts/m.txt": b" \n"})),
+            "no place for: notes.md": (None, self.files(**{"notes.md": b"x"})),
+            "no place for: locales/fr.json": (None, self.files(**{"locales/fr.json": b"{}"})),
+            "would replace the app's icon": (None, self.files(**{"assets/logo.svg": b"x"})),
+            "default_mode 'x' is not one of its modes": (
+                self.with_app(new_task={"default_mode": "x", "modes": {"m": {"s": ["t"]}}}), None),
+            "does not allow the studio UI's https://cdn.example": (
+                self.with_app(csp=dict(csp, script_domains=["https://other.example"])), None),
+            "which the exporter adds for wb.js": (
+                self.with_app(csp=dict(csp, script_domains=["https://cdn.example", "https://www.workbuddy.cn"])), None),
+            "prompts/m.txt holds 16001 characters, more than 16000": (None, self.files(**{
+                "prompts/m.txt": ("字" * 16_001).encode()})),
+            # 16,000 code points, but the emoji is two UTF-16 code units.
+            "prompts/m.txt holds 16001 characters, more than 16000 \\(UTF-16": (None, self.files(**{
+                "prompts/m.txt": ("字" * 15_999 + "😀").encode()})),
+            "has no app.html, the page that loads the studio UI": (None, self.files(**{"shell/app.html": None})),
+            "shell/app.html loads host.buddy_app.studio_url in no module script(?# only main.js names it)": (None, self.files(**{
+                "shell/app.html": b"<head></head>", "shell/main.js": self.STUDIO.encode()})),
+            "in no module script(?# only a comment names it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><!-- <script type="module" src="{self.STUDIO}"> -->'.encode()})),
+            "in no module script(?# a classic script loads it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><script src="{self.STUDIO}"></script>'.encode()})),
+            "in no module script(?# only a template holds it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><template><script type="module" src="{self.STUDIO}"></script>'
+                                  f'</template>'.encode()})),
+            "in no module script(?# only a noscript holds it)": (None, self.files(**{
+                "shell/app.html": f'<head></head><noscript><script type="module" src="{self.STUDIO}"></script>'
+                                  f'</noscript>'.encode()})),
+            "has no index.html": (None, self.files(**{"shell/index.html": None})),
+            "needs one <head>": (None, self.files(**{"shell/index.html": b"<html></html>"})),
+            "loads wb.js itself": (None, self.files(**{
+                "shell/index.html": b'<head><script src="https://www.workbuddy.cn/wb.js"></script></head>'})),
+        }
+        for message, (config, files) in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.export(config, files)
+
+    def test_a_prompt_may_fill_the_limit(self):
+        for text in ("字" * 16_000, "字" * 15_998 + "😀"):
+            with self.subTest(code_points=len(text)):
+                files = self.export(files=self.files(**{"prompts/m.txt": text.encode()}))
+                self.assertEqual(files["extensions/buddy-app-x/prompts/m.txt"].decode(), text)
+
+    def test_a_module_script_after_a_template_still_counts(self):
+        page = f'<head></head><template><script type="module" src="./x.js"></script></template>' \
+               f'<script type="module" src="{self.STUDIO}"></script>'
+        self.export(files=self.files(**{"shell/app.html": page.encode()}))
+
+    def test_it_ships_no_skill(self):
+        from exporters import buddy_app
+        with self.assertRaisesRegex(ValueError, "ships no skill"):
+            buddy_app.export(self.CONFIG, {"icon": b"", "buddy_app": self.files(), "skill": "text"})
 
 
 class ZipTest(unittest.TestCase):
