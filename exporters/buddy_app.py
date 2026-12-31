@@ -1,4 +1,4 @@
-"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension: the app's tab, work modes, pages and texts.
+"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension: the app's tab, scenes, pages and texts.
 
 A Buddy app is not a connector package (exporters/workbuddy.py): it holds no
 server settings and no skill. It names the WorkBuddy connector it works with by
@@ -12,16 +12,22 @@ changed in the app since (README). Like that toolkit,
 the exporter loads WorkBuddy's page bridge (wb.js) first in every page and
 allows its origin in csp.scriptDomains.
 
-The app has one tab, the studio page. Its work modes, with their scene
-capsules and template prompts, are the browser app's conversation.modes:
-WorkBuddy offers them in the chat beside the studio while that chat is empty.
-There WorkBuddy reads only the fields it knows, and warns of and drops any
-other: a mode is named by modeId, and defaultSelected names one of them.
+The app has one tab, the studio page. Its scene capsules and template
+prompts are the browser app's conversation.modes, which WorkBuddy offers in the
+chat beside the studio while that chat is empty. That chat shows the scenes of
+the default mode alone, with no way to pick another, so there is one mode,
+defaultSelected, holding every scene. There WorkBuddy reads only the fields it
+knows, and warns of and drops any other: a mode is named by modeId.
+
+A scene is <group>.<scene>. WorkBuddy adds the mode's prompt to the agent's
+instructions for every message, and a chosen scene's after it, so the mode's
+(prompts/<mode>.txt) holds what every group shares and each group's
+(prompts/<group>.txt) the rest.
 
 From host.buddy_app.source (base/buddy-app/):
   locales/<locale>.json   every text but the description, which is config's
-  prompts/<mode>.txt      what each work mode adds to the agent's instructions
-  assets/                 mode-<mode>.svg and capsule-<mode>-<scene>.svg
+  prompts/                <mode>.txt and <group>.txt
+  assets/                 capsule-<group>-<scene>.svg; the mode takes the app's icon
   shell/                  the studio page, as workbench/studio/
 The locale keys, icon names and prompt files follow the ids in conversation,
 and each must exist and be used: the exporter refuses a missing or a stray one.
@@ -72,14 +78,10 @@ def export(config, sources):
     extension_id = f"buddy-{app_id}"
     if not EXTENSION_ID.match(extension_id):
         raise ValueError(f"id {app_id!r} makes no WorkBuddy extension id")
-    conversation = app["conversation"]
-    if conversation["default_mode"] not in conversation["modes"]:
-        raise ValueError(f"host.buddy_app.conversation.default_mode {conversation['default_mode']!r}"
-                         " is not one of its modes")
 
     root = f"extensions/{extension_id}"
     logo = "logo" + PurePosixPath(config["assets"]["icon"]).suffix
-    chat, keys, assets, prompts = _conversation(conversation)
+    chat, keys, assets, prompts = _conversation(app["conversation"], logo)
     nls = _nls(config, app, files, ["tab.studio", *keys])
     csp = _csp(app, files)
     out = {
@@ -163,40 +165,42 @@ def _extension(config, app, extension_id, logo, chat, csp):
     }
 
 
-def _conversation(conversation):
-    """The companion chat's work modes, and the locale keys, icons and prompt files they name."""
-    keys, assets, prompts, modes = [], set(), set(), []
-    for mode, scenes in conversation["modes"].items():
-        icon, prompt = f"assets/mode-{mode}.svg", f"prompts/{mode}.txt"
-        assets.add(icon)
-        prompts.add(prompt)
-        keys.append(f"home.modes.{mode}.title")
-        entries = []
-        for scene, templates in scenes.items():
-            scene_id = f"{mode}.{scene}"
-            capsule = f"assets/capsule-{mode}-{scene}.svg"
-            assets.add(capsule)
-            prefix = f"home.scenes.{scene_id}"
-            keys.append(f"{prefix}.title")
-            entries.append({
-                "id": scene_id,
-                "title": f"%{prefix}.title%",
-                "icon": f"./{capsule}",
-                "templates": [{
-                    "id": template,
-                    "title": f"%{prefix}.templates.{template}.title%",
-                    "prompt": f"%{prefix}.templates.{template}.prompt%",
-                } for template in templates],
-            })
-            keys += [f"{prefix}.templates.{t}.{part}" for t in templates for part in ("title", "prompt")]
-        modes.append({
-            "modeId": mode,
-            "title": f"%home.modes.{mode}.title%",
-            "icon": f"./{icon}",
-            "systemPromptAppendFile": f"./{prompt}",
-            "scenes": entries,
+def _conversation(conversation, logo):
+    """The companion chat's one work mode with every scene, and the locale keys, icons and prompt files they name."""
+    mode = conversation["mode"]
+    prompt = f"prompts/{mode}.txt"
+    keys, assets, prompts, scenes = [f"home.modes.{mode}.title"], set(), {prompt}, []
+    for scene_id, templates in conversation["scenes"].items():
+        group, _, scene = scene_id.partition(".")
+        if not group or not scene or "." in scene:
+            raise ValueError(f"host.buddy_app.conversation.scenes: {scene_id!r} is not <group>.<scene>")
+        if group == mode:
+            raise ValueError(f"host.buddy_app.conversation.scenes: {scene_id!r} is in a group named as the mode,"
+                             f" whose {prompt} every message already takes")
+        capsule, group_prompt = f"assets/capsule-{group}-{scene}.svg", f"prompts/{group}.txt"
+        assets.add(capsule)
+        prompts.add(group_prompt)
+        prefix = f"home.scenes.{scene_id}"
+        keys.append(f"{prefix}.title")
+        scenes.append({
+            "id": scene_id,
+            "title": f"%{prefix}.title%",
+            "icon": f"./{capsule}",
+            "systemPromptAppendFile": f"./{group_prompt}",
+            "templates": [{
+                "id": template,
+                "title": f"%{prefix}.templates.{template}.title%",
+                "prompt": f"%{prefix}.templates.{template}.prompt%",
+            } for template in templates],
         })
-    chat = {"modes": {"defaultSelected": conversation["default_mode"], "items": modes}}
+        keys += [f"{prefix}.templates.{t}.{part}" for t in templates for part in ("title", "prompt")]
+    chat = {"modes": {"defaultSelected": mode, "items": [{
+        "modeId": mode,
+        "title": f"%home.modes.{mode}.title%",
+        "icon": f"./assets/{logo}",
+        "systemPromptAppendFile": f"./{prompt}",
+        "scenes": scenes,
+    }]}}
     return chat, keys, assets, prompts
 
 
@@ -247,7 +251,7 @@ def _check_used(app, files, folder, used):
     if missing:
         raise ValueError(f"base/{app['source']}/ lacks {', '.join(missing)}")
     if unused:
-        raise ValueError(f"base/{app['source']}/ holds {', '.join(unused)}, which no work mode names")
+        raise ValueError(f"base/{app['source']}/ holds {', '.join(unused)}, which no scene or mode names")
 
 
 class _ModuleScripts(HTMLParser):

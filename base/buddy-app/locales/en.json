@@ -1,8 +1,6 @@
 {
   "tab.studio": "Studio",
-  "home.modes.game.title": "Game Assets",
-  "home.modes.print.title": "3D Printing",
-  "home.modes.product.title": "Product 3D",
+  "home.modes.meshy.title": "Meshy 3D",
   "home.scenes.game.animation.templates.chain.prompt": "Add [move 1], [move 2] and [move 3] to this character at once, in one file.",
   "home.scenes.game.animation.templates.chain.title": "Several Moves at Once",
   "home.scenes.game.animation.templates.game-set.prompt": "Give this character a basic game action set: idle, walk, run and attack, each as its own clip.",

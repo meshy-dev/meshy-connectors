@@ -43,18 +43,19 @@
         },
         "conversation": {
           "modes": {
-            "defaultSelected": "game",
+            "defaultSelected": "meshy",
             "items": [
               {
-                "modeId": "game",
-                "title": "%home.modes.game.title%",
-                "icon": "./assets/mode-game.svg",
-                "systemPromptAppendFile": "./prompts/game.txt",
+                "modeId": "meshy",
+                "title": "%home.modes.meshy.title%",
+                "icon": "./assets/logo.svg",
+                "systemPromptAppendFile": "./prompts/meshy.txt",
                 "scenes": [
                   {
                     "id": "game.image-model",
                     "title": "%home.scenes.game.image-model.title%",
                     "icon": "./assets/capsule-game-image-model.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "art-to-3d",
@@ -82,6 +83,7 @@
                     "id": "game.text-model",
                     "title": "%home.scenes.game.text-model.title%",
                     "icon": "./assets/capsule-game-text-model.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "prop",
@@ -106,9 +108,66 @@
                     ]
                   },
                   {
+                    "id": "print.figurine",
+                    "title": "%home.scenes.print.figurine.title%",
+                    "icon": "./assets/capsule-print-figurine.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
+                    "templates": [
+                      {
+                        "id": "person",
+                        "title": "%home.scenes.print.figurine.templates.person.title%",
+                        "prompt": "%home.scenes.print.figurine.templates.person.prompt%"
+                      },
+                      {
+                        "id": "pet",
+                        "title": "%home.scenes.print.figurine.templates.pet.title%",
+                        "prompt": "%home.scenes.print.figurine.templates.pet.prompt%"
+                      },
+                      {
+                        "id": "multi",
+                        "title": "%home.scenes.print.figurine.templates.multi.title%",
+                        "prompt": "%home.scenes.print.figurine.templates.multi.prompt%"
+                      },
+                      {
+                        "id": "bust",
+                        "title": "%home.scenes.print.figurine.templates.bust.title%",
+                        "prompt": "%home.scenes.print.figurine.templates.bust.prompt%"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "product.photo",
+                    "title": "%home.scenes.product.photo.title%",
+                    "icon": "./assets/capsule-product-photo.svg",
+                    "systemPromptAppendFile": "./prompts/product.txt",
+                    "templates": [
+                      {
+                        "id": "photo",
+                        "title": "%home.scenes.product.photo.templates.photo.title%",
+                        "prompt": "%home.scenes.product.photo.templates.photo.prompt%"
+                      },
+                      {
+                        "id": "white-bg",
+                        "title": "%home.scenes.product.photo.templates.white-bg.title%",
+                        "prompt": "%home.scenes.product.photo.templates.white-bg.prompt%"
+                      },
+                      {
+                        "id": "real-shot",
+                        "title": "%home.scenes.product.photo.templates.real-shot.title%",
+                        "prompt": "%home.scenes.product.photo.templates.real-shot.prompt%"
+                      },
+                      {
+                        "id": "light-web",
+                        "title": "%home.scenes.product.photo.templates.light-web.title%",
+                        "prompt": "%home.scenes.product.photo.templates.light-web.prompt%"
+                      }
+                    ]
+                  },
+                  {
                     "id": "game.multi-view",
                     "title": "%home.scenes.game.multi-view.title%",
                     "icon": "./assets/capsule-game-multi-view.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "three-views",
@@ -136,6 +195,7 @@
                     "id": "game.stylize",
                     "title": "%home.scenes.game.stylize.title%",
                     "icon": "./assets/capsule-game-stylize.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "by-text",
@@ -160,36 +220,10 @@
                     ]
                   },
                   {
-                    "id": "game.low-poly",
-                    "title": "%home.scenes.game.low-poly.title%",
-                    "icon": "./assets/capsule-game-low-poly.svg",
-                    "templates": [
-                      {
-                        "id": "remesh",
-                        "title": "%home.scenes.game.low-poly.templates.remesh.title%",
-                        "prompt": "%home.scenes.game.low-poly.templates.remesh.prompt%"
-                      },
-                      {
-                        "id": "new-low-poly",
-                        "title": "%home.scenes.game.low-poly.templates.new-low-poly.title%",
-                        "prompt": "%home.scenes.game.low-poly.templates.new-low-poly.prompt%"
-                      },
-                      {
-                        "id": "quad",
-                        "title": "%home.scenes.game.low-poly.templates.quad.title%",
-                        "prompt": "%home.scenes.game.low-poly.templates.quad.prompt%"
-                      },
-                      {
-                        "id": "triangle",
-                        "title": "%home.scenes.game.low-poly.templates.triangle.title%",
-                        "prompt": "%home.scenes.game.low-poly.templates.triangle.prompt%"
-                      }
-                    ]
-                  },
-                  {
                     "id": "game.rig",
                     "title": "%home.scenes.game.rig.title%",
                     "icon": "./assets/capsule-game-rig.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "rig",
@@ -217,6 +251,7 @@
                     "id": "game.animation",
                     "title": "%home.scenes.game.animation.title%",
                     "icon": "./assets/capsule-game-animation.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
                     "templates": [
                       {
                         "id": "library",
@@ -241,98 +276,10 @@
                     ]
                   },
                   {
-                    "id": "game.export-engine",
-                    "title": "%home.scenes.game.export-engine.title%",
-                    "icon": "./assets/capsule-game-export-engine.svg",
-                    "templates": [
-                      {
-                        "id": "unity-unreal",
-                        "title": "%home.scenes.game.export-engine.templates.unity-unreal.title%",
-                        "prompt": "%home.scenes.game.export-engine.templates.unity-unreal.prompt%"
-                      },
-                      {
-                        "id": "blender-web",
-                        "title": "%home.scenes.game.export-engine.templates.blender-web.title%",
-                        "prompt": "%home.scenes.game.export-engine.templates.blender-web.prompt%"
-                      },
-                      {
-                        "id": "recent",
-                        "title": "%home.scenes.game.export-engine.templates.recent.title%",
-                        "prompt": "%home.scenes.game.export-engine.templates.recent.prompt%"
-                      },
-                      {
-                        "id": "with-animation",
-                        "title": "%home.scenes.game.export-engine.templates.with-animation.title%",
-                        "prompt": "%home.scenes.game.export-engine.templates.with-animation.prompt%"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "modeId": "print",
-                "title": "%home.modes.print.title%",
-                "icon": "./assets/mode-print.svg",
-                "systemPromptAppendFile": "./prompts/print.txt",
-                "scenes": [
-                  {
-                    "id": "print.figurine",
-                    "title": "%home.scenes.print.figurine.title%",
-                    "icon": "./assets/capsule-print-figurine.svg",
-                    "templates": [
-                      {
-                        "id": "person",
-                        "title": "%home.scenes.print.figurine.templates.person.title%",
-                        "prompt": "%home.scenes.print.figurine.templates.person.prompt%"
-                      },
-                      {
-                        "id": "pet",
-                        "title": "%home.scenes.print.figurine.templates.pet.title%",
-                        "prompt": "%home.scenes.print.figurine.templates.pet.prompt%"
-                      },
-                      {
-                        "id": "multi",
-                        "title": "%home.scenes.print.figurine.templates.multi.title%",
-                        "prompt": "%home.scenes.print.figurine.templates.multi.prompt%"
-                      },
-                      {
-                        "id": "bust",
-                        "title": "%home.scenes.print.figurine.templates.bust.title%",
-                        "prompt": "%home.scenes.print.figurine.templates.bust.prompt%"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "print.ornament",
-                    "title": "%home.scenes.print.ornament.title%",
-                    "icon": "./assets/capsule-print-ornament.svg",
-                    "templates": [
-                      {
-                        "id": "desk",
-                        "title": "%home.scenes.print.ornament.templates.desk.title%",
-                        "prompt": "%home.scenes.print.ornament.templates.desk.prompt%"
-                      },
-                      {
-                        "id": "white",
-                        "title": "%home.scenes.print.ornament.templates.white.title%",
-                        "prompt": "%home.scenes.print.ornament.templates.white.prompt%"
-                      },
-                      {
-                        "id": "gift",
-                        "title": "%home.scenes.print.ornament.templates.gift.title%",
-                        "prompt": "%home.scenes.print.ornament.templates.gift.prompt%"
-                      },
-                      {
-                        "id": "car",
-                        "title": "%home.scenes.print.ornament.templates.car.title%",
-                        "prompt": "%home.scenes.print.ornament.templates.car.prompt%"
-                      }
-                    ]
-                  },
-                  {
                     "id": "print.chibi",
                     "title": "%home.scenes.print.chibi.title%",
                     "icon": "./assets/capsule-print-chibi.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
                     "templates": [
                       {
                         "id": "photo-chibi",
@@ -357,9 +304,122 @@
                     ]
                   },
                   {
+                    "id": "product.concept",
+                    "title": "%home.scenes.product.concept.title%",
+                    "icon": "./assets/capsule-product-concept.svg",
+                    "systemPromptAppendFile": "./prompts/product.txt",
+                    "templates": [
+                      {
+                        "id": "from-idea",
+                        "title": "%home.scenes.product.concept.templates.from-idea.title%",
+                        "prompt": "%home.scenes.product.concept.templates.from-idea.prompt%"
+                      },
+                      {
+                        "id": "variant",
+                        "title": "%home.scenes.product.concept.templates.variant.title%",
+                        "prompt": "%home.scenes.product.concept.templates.variant.prompt%"
+                      },
+                      {
+                        "id": "direct",
+                        "title": "%home.scenes.product.concept.templates.direct.title%",
+                        "prompt": "%home.scenes.product.concept.templates.direct.prompt%"
+                      },
+                      {
+                        "id": "series",
+                        "title": "%home.scenes.product.concept.templates.series.title%",
+                        "prompt": "%home.scenes.product.concept.templates.series.prompt%"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "game.low-poly",
+                    "title": "%home.scenes.game.low-poly.title%",
+                    "icon": "./assets/capsule-game-low-poly.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
+                    "templates": [
+                      {
+                        "id": "remesh",
+                        "title": "%home.scenes.game.low-poly.templates.remesh.title%",
+                        "prompt": "%home.scenes.game.low-poly.templates.remesh.prompt%"
+                      },
+                      {
+                        "id": "new-low-poly",
+                        "title": "%home.scenes.game.low-poly.templates.new-low-poly.title%",
+                        "prompt": "%home.scenes.game.low-poly.templates.new-low-poly.prompt%"
+                      },
+                      {
+                        "id": "quad",
+                        "title": "%home.scenes.game.low-poly.templates.quad.title%",
+                        "prompt": "%home.scenes.game.low-poly.templates.quad.prompt%"
+                      },
+                      {
+                        "id": "triangle",
+                        "title": "%home.scenes.game.low-poly.templates.triangle.title%",
+                        "prompt": "%home.scenes.game.low-poly.templates.triangle.prompt%"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "game.export-engine",
+                    "title": "%home.scenes.game.export-engine.title%",
+                    "icon": "./assets/capsule-game-export-engine.svg",
+                    "systemPromptAppendFile": "./prompts/game.txt",
+                    "templates": [
+                      {
+                        "id": "unity-unreal",
+                        "title": "%home.scenes.game.export-engine.templates.unity-unreal.title%",
+                        "prompt": "%home.scenes.game.export-engine.templates.unity-unreal.prompt%"
+                      },
+                      {
+                        "id": "blender-web",
+                        "title": "%home.scenes.game.export-engine.templates.blender-web.title%",
+                        "prompt": "%home.scenes.game.export-engine.templates.blender-web.prompt%"
+                      },
+                      {
+                        "id": "recent",
+                        "title": "%home.scenes.game.export-engine.templates.recent.title%",
+                        "prompt": "%home.scenes.game.export-engine.templates.recent.prompt%"
+                      },
+                      {
+                        "id": "with-animation",
+                        "title": "%home.scenes.game.export-engine.templates.with-animation.title%",
+                        "prompt": "%home.scenes.game.export-engine.templates.with-animation.prompt%"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "print.ornament",
+                    "title": "%home.scenes.print.ornament.title%",
+                    "icon": "./assets/capsule-print-ornament.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
+                    "templates": [
+                      {
+                        "id": "desk",
+                        "title": "%home.scenes.print.ornament.templates.desk.title%",
+                        "prompt": "%home.scenes.print.ornament.templates.desk.prompt%"
+                      },
+                      {
+                        "id": "white",
+                        "title": "%home.scenes.print.ornament.templates.white.title%",
+                        "prompt": "%home.scenes.print.ornament.templates.white.prompt%"
+                      },
+                      {
+                        "id": "gift",
+                        "title": "%home.scenes.print.ornament.templates.gift.title%",
+                        "prompt": "%home.scenes.print.ornament.templates.gift.prompt%"
+                      },
+                      {
+                        "id": "car",
+                        "title": "%home.scenes.print.ornament.templates.car.title%",
+                        "prompt": "%home.scenes.print.ornament.templates.car.prompt%"
+                      }
+                    ]
+                  },
+                  {
                     "id": "print.tabletop",
                     "title": "%home.scenes.print.tabletop.title%",
                     "icon": "./assets/capsule-print-tabletop.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
                     "templates": [
                       {
                         "id": "set",
@@ -387,6 +447,7 @@
                     "id": "print.game-figure",
                     "title": "%home.scenes.print.game-figure.title%",
                     "icon": "./assets/capsule-print-game-figure.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
                     "templates": [
                       {
                         "id": "from-game",
@@ -414,6 +475,7 @@
                     "id": "print.relief",
                     "title": "%home.scenes.print.relief.title%",
                     "icon": "./assets/capsule-print-relief.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
                     "templates": [
                       {
                         "id": "pet-charm",
@@ -441,6 +503,7 @@
                     "id": "print.print-prep",
                     "title": "%home.scenes.print.print-prep.title%",
                     "icon": "./assets/capsule-print-print-prep.svg",
+                    "systemPromptAppendFile": "./prompts/print.txt",
                     "templates": [
                       {
                         "id": "resize",
@@ -463,73 +526,12 @@
                         "prompt": "%home.scenes.print.print-prep.templates.match-set.prompt%"
                       }
                     ]
-                  }
-                ]
-              },
-              {
-                "modeId": "product",
-                "title": "%home.modes.product.title%",
-                "icon": "./assets/mode-product.svg",
-                "systemPromptAppendFile": "./prompts/product.txt",
-                "scenes": [
-                  {
-                    "id": "product.photo",
-                    "title": "%home.scenes.product.photo.title%",
-                    "icon": "./assets/capsule-product-photo.svg",
-                    "templates": [
-                      {
-                        "id": "photo",
-                        "title": "%home.scenes.product.photo.templates.photo.title%",
-                        "prompt": "%home.scenes.product.photo.templates.photo.prompt%"
-                      },
-                      {
-                        "id": "white-bg",
-                        "title": "%home.scenes.product.photo.templates.white-bg.title%",
-                        "prompt": "%home.scenes.product.photo.templates.white-bg.prompt%"
-                      },
-                      {
-                        "id": "real-shot",
-                        "title": "%home.scenes.product.photo.templates.real-shot.title%",
-                        "prompt": "%home.scenes.product.photo.templates.real-shot.prompt%"
-                      },
-                      {
-                        "id": "light-web",
-                        "title": "%home.scenes.product.photo.templates.light-web.title%",
-                        "prompt": "%home.scenes.product.photo.templates.light-web.prompt%"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "product.concept",
-                    "title": "%home.scenes.product.concept.title%",
-                    "icon": "./assets/capsule-product-concept.svg",
-                    "templates": [
-                      {
-                        "id": "from-idea",
-                        "title": "%home.scenes.product.concept.templates.from-idea.title%",
-                        "prompt": "%home.scenes.product.concept.templates.from-idea.prompt%"
-                      },
-                      {
-                        "id": "variant",
-                        "title": "%home.scenes.product.concept.templates.variant.title%",
-                        "prompt": "%home.scenes.product.concept.templates.variant.prompt%"
-                      },
-                      {
-                        "id": "direct",
-                        "title": "%home.scenes.product.concept.templates.direct.title%",
-                        "prompt": "%home.scenes.product.concept.templates.direct.prompt%"
-                      },
-                      {
-                        "id": "series",
-                        "title": "%home.scenes.product.concept.templates.series.title%",
-                        "prompt": "%home.scenes.product.concept.templates.series.prompt%"
-                      }
-                    ]
                   },
                   {
                     "id": "product.multi-angle",
                     "title": "%home.scenes.product.multi-angle.title%",
                     "icon": "./assets/capsule-product-multi-angle.svg",
+                    "systemPromptAppendFile": "./prompts/product.txt",
                     "templates": [
                       {
                         "id": "angles",
@@ -557,6 +559,7 @@
                     "id": "product.colorway",
                     "title": "%home.scenes.product.colorway.title%",
                     "icon": "./assets/capsule-product-colorway.svg",
+                    "systemPromptAppendFile": "./prompts/product.txt",
                     "templates": [
                       {
                         "id": "one",
@@ -584,6 +587,7 @@
                     "id": "product.web-ar",
                     "title": "%home.scenes.product.web-ar.title%",
                     "icon": "./assets/capsule-product-web-ar.svg",
+                    "systemPromptAppendFile": "./prompts/product.txt",
                     "templates": [
                       {
                         "id": "web",

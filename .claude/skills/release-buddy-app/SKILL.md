@@ -1,21 +1,21 @@
 ---
 name: release-buddy-app
-description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy-app-cn). Use when moving the app to a new studio UI build, changing its texts, work modes, prompts, icons or shell pages, bumping its version, building its package, or putting a new version on WorkBuddy's open platform. Not for the WorkBuddy connector packages (workbuddy-*), which follow the README's "Changing a package".
+description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy-app-cn). Use when moving the app to a new studio UI build, changing its texts, scenes, prompts, icons or shell pages, bumping its version, building its package, or putting a new version on WorkBuddy's open platform. Not for the WorkBuddy connector packages (workbuddy-*), which follow the README's "Changing a package".
 ---
 
 # Change and release the Buddy app
 
-`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: the studio page, with Meshy's work modes in the chat beside it, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
+`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: the studio page, with Meshy's scene capsules in the chat beside it, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
 
 ## 1. Make the change
 
 | To change | Edit |
 |---|---|
 | The studio UI the app shows | `host.buddy_app.studio_url` in `targets/buddy-app-cn.yaml` |
-| A text of the studio tab, a work mode, a scene or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
+| A text of the studio tab, a scene or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
 | The app's description (card and detail page) | `description` in `layers/host/buddy-app.yaml` |
-| The work modes, scenes or templates the chat beside the studio offers | `conversation` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<mode>-<scene>.svg` for a new scene, and `assets/mode-<mode>.svg` and `prompts/<mode>.txt` for a new mode |
-| What a mode adds to the agent's instructions | `base/buddy-app/prompts/<mode>.txt` (at most 16,000 characters: the build refuses more) |
+| The scenes or templates the chat beside the studio offers, or their order | `conversation.scenes` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<group>-<scene>.svg` for a new scene, and `prompts/<group>.txt` for a new group. Keep every scene in the one mode: WorkBuddy's chat shows the default mode's scenes alone, with no way to pick another |
+| What the chat adds to the agent's instructions | `base/buddy-app/prompts/meshy.txt` for every message, `prompts/<group>.txt` for a scene of that group (each at most 16,000 characters: the build refuses more). WorkBuddy puts the first before the second, so a rule every group needs goes in `meshy.txt` alone |
 | The studio page itself | `base/buddy-app/shell/`, with its tests in `tests/buddy-app/` |
 | The origins the pages may reach | `host.buddy_app.csp` in the target |
 | The page bridge methods the shell calls | `permissions` in the host layer |
@@ -77,7 +77,7 @@ The holder of Meshy's WorkBuddy open platform account does this in WorkBuddy, wi
 4. The skill checks the app's name, summary and description in both languages. The package has no English name and no summaries of its own (`brand.nameEn`, `brand.summary`, `brand.summaryEn`), so the skill asks for them. Answer from the package's `buddy-app.json`: the English name is `brand.title` (`Meshy 3D`), the Chinese summary `brand.description`, and the English summary `brand.descriptionEn`.
 5. Give these, and every other answer, as answers only. Do not let WorkBuddy write them, or anything else, into the unzipped folder, or fix a warning in its files: the upload must be what the repo built. A change belongs here, as a new version.
 6. The skill binds a copy of the package, staged in a folder of its own, to the app's ID on the open platform. That ID is never written in this repo. It checks the copy, then asks before it uploads: confirm.
-7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models, and that the chat beside it offers the work modes and their scene capsules, before you go on.
+7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models, and that the chat beside it offers all twenty scene capsules, before you go on.
 8. It asks before it submits the version for review: confirm. It reports the review's progress.
 9. Once the version is approved, it asks before it publishes, and to which audience: confirm. The version that is live stays live until then.
 

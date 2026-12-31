@@ -1,9 +1,9 @@
 # WorkBuddy's Buddy apps (Buddy App 2.0). Unlike the connector package
 # (host/workbuddy), a Buddy app holds no server settings and no skill: it is
 # the studio page, whose shell checks that the WorkBuddy connector filed under
-# mcp.server_key is connected and frames the studio UI, and Meshy's work modes
-# in the chat beside it, where models are made. Its texts, prompts, icons and
-# pages are under base/buddy-app/; exporters/buddy_app.py maps them.
+# mcp.server_key is connected and frames the studio UI, and Meshy's scene
+# capsules in the chat beside it, where models are made. Its texts, prompts,
+# icons and pages are under base/buddy-app/; exporters/buddy_app.py maps them.
 host:
   # WorkBuddy shows the model cards, and the shell finds Meshy's server by
   # open_meshy_studio.
@@ -23,38 +23,39 @@ host:
       - connectors.connect
       - mcp.list
       - mcp.callTool
-    # The work modes the chat beside the studio offers while it is empty,
-    # carried over from the WorkBuddy 1.0 app. Each mode is a group of scene
-    # capsules, each scene four template prompts; locales/ holds their texts
-    # under home.modes.<mode>, home.scenes.<mode>.<scene> and its
-    # templates.<template>, and prompts/<mode>.txt what the mode adds to the
-    # agent's instructions.
+    # What the chat beside the studio offers while it is empty: Meshy's scene
+    # capsules, each with four template prompts, carried over from the
+    # WorkBuddy 1.0 app. WorkBuddy's companion chat shows the scenes of one
+    # work mode, the default, and no way to pick another, so every scene is in
+    # the one mode, in the order listed here. A scene is <group>.<scene>, its
+    # group the 1.0 app's mode it came from: the scene adds
+    # prompts/<group>.txt to the agent's instructions, and the mode
+    # prompts/<mode>.txt, which holds what every group shares, to every
+    # message. locales/ holds the texts under home.modes.<mode>,
+    # home.scenes.<group>.<scene> and its templates.<template>.
     conversation:
-      default_mode: game
-      modes:
-        game:
-          image-model: [art-to-3d, sketch, art-first, prop-image]
-          text-model: [prop, character, prop-set, scene-object]
-          multi-view: [three-views, character-sheet, views, front-back]
-          stylize: [by-text, by-image, my-model, pbr]
-          low-poly: [remesh, new-low-poly, quad, triangle]
-          rig: [rig, check, quadruped, walk-run]
-          animation: [library, chain, text-motion, game-set]
-          export-engine: [unity-unreal, blender-web, recent, with-animation]
-        print:
-          figurine: [person, pet, multi, bust]
-          ornament: [desk, white, gift, car]
-          chibi: [photo-chibi, clay, text-chibi, couple]
-          tabletop: [set, chess, token, mini]
-          game-figure: [from-game, new-hero, from-art, weapon]
-          relief: [pet-charm, plaque, laser, sign]
-          print-prep: [resize, remesh, export, match-set]
-        product:
-          photo: [photo, white-bg, real-shot, light-web]
-          concept: [from-idea, variant, direct, series]
-          multi-angle: [angles, shoes-bags, how-to-shoot, small-items]
-          colorway: [one, several, swatch, holiday]
-          web-ar: [web, ar, recent, both]
+      mode: meshy
+      scenes:
+        game.image-model: [art-to-3d, sketch, art-first, prop-image]
+        game.text-model: [prop, character, prop-set, scene-object]
+        print.figurine: [person, pet, multi, bust]
+        product.photo: [photo, white-bg, real-shot, light-web]
+        game.multi-view: [three-views, character-sheet, views, front-back]
+        game.stylize: [by-text, by-image, my-model, pbr]
+        game.rig: [rig, check, quadruped, walk-run]
+        game.animation: [library, chain, text-motion, game-set]
+        print.chibi: [photo-chibi, clay, text-chibi, couple]
+        product.concept: [from-idea, variant, direct, series]
+        game.low-poly: [remesh, new-low-poly, quad, triangle]
+        game.export-engine: [unity-unreal, blender-web, recent, with-animation]
+        print.ornament: [desk, white, gift, car]
+        print.tabletop: [set, chess, token, mini]
+        print.game-figure: [from-game, new-hero, from-art, weapon]
+        print.relief: [pet-charm, plaque, laser, sign]
+        print.print-prep: [resize, remesh, export, match-set]
+        product.multi-angle: [angles, shoes-bags, how-to-shoot, small-items]
+        product.colorway: [one, several, swatch, holiday]
+        product.web-ar: [web, ar, recent, both]
 
 # The app's card and detail page, shorter than the connector's: the app is the
 # studio, not a connection to it.
