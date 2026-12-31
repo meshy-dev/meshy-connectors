@@ -1,5 +1,5 @@
 {
-  "source": "tools/list of https://mcp.meshy.ai/mcp (production), 2026-12-14: each tool's name and the names of its input parameters. The video_to_motion entry was added by hand on 2026-12-25, not read from tools/list; take the whole list again from the server at the next update.",
+  "source": "tools/list of https://mcp.meshy.ai/mcp (production), 2026-12-31: each tool's name and the names of its input parameters, taken from the tool definitions of the server release that ran there that day, with every feature it had turned on.",
   "tools": {
     "animate_model": [
       "action_ids",
@@ -25,6 +25,12 @@
       "prompt",
       "request_id"
     ],
+    "check_printability": [
+      "print_height",
+      "print_longest_side",
+      "request_id",
+      "task_id"
+    ],
     "check_rigging": [
       "request_id",
       "task_id"
@@ -49,6 +55,7 @@
       "wait_seconds"
     ],
     "image_to_3d": [
+      "add_low_poly",
       "ai_model",
       "auto_size",
       "enable_pbr",
@@ -105,7 +112,12 @@
       "page",
       "page_size"
     ],
+    "multi_color_print": [
+      "request_id",
+      "task_id"
+    ],
     "multi_image_to_3d": [
+      "add_low_poly",
       "ai_model",
       "auto_size",
       "enable_pbr",
@@ -121,13 +133,39 @@
       "topology"
     ],
     "open_meshy_studio": [],
+    "plan_job": [
+      "add_low_poly",
+      "ai_model",
+      "animation_actions",
+      "exact_size",
+      "geometry_resolution",
+      "has_reference_image",
+      "max_credits",
+      "purpose",
+      "quantity",
+      "source",
+      "target_polycount",
+      "task_id",
+      "texture_model",
+      "texture_resolution",
+      "textured",
+      "topology"
+    ],
     "remesh_model": [
       "request_id",
       "target_polycount",
       "task_id",
       "topology"
     ],
+    "repair_printability": [
+      "print_height",
+      "print_longest_side",
+      "request_id",
+      "task_id"
+    ],
     "resize_model": [
+      "model_upload_id",
+      "model_url",
       "origin_at",
       "request_id",
       "resize_height",
@@ -147,6 +185,7 @@
       "task_type"
     ],
     "text_to_3d_preview": [
+      "add_low_poly",
       "ai_model",
       "auto_size",
       "geometry_resolution",

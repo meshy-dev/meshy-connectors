@@ -208,7 +208,7 @@ class ShippedSkillsTest(unittest.TestCase):
                 self.assertNotIn("requires", cli_skills.frontmatter(files["SKILL.md"].decode()))
                 for path, data in files.items():
                     self.assertNotIn(b"DSH_MESHY", data, path)
-                    self.assertNotRegex(data.decode(), r"\b(Pro|Studio|Enterprise|Premium) (plan|team|account|and Enterprise)", path)
+                    self.assertNotRegex(data.decode(), r"\b(Free|Pro|Studio|Enterprise|Premium)\s+(plan|team|account|and Enterprise)", path)
                     versions.update(re.findall(r"(?:meshy-cli@|install )(\d+\.\d+\.\d+)", data.decode()))
         self.assertEqual(versions, {"1.2.0"})
 
@@ -220,18 +220,45 @@ class ShippedSkillsTest(unittest.TestCase):
             with self.subTest(skill=name):
                 # Item 1: website model not_found cannot verify CLI billing identity before paid --model-url steps.
                 self.assertIn("meshy auth status --format json", tools_md)
-                self.assertIn("never `--show-token`", tools_md)
-                self.assertIn("cannot confirm that the CLI uses the same account", tools_md)
-                self.assertIn("confirm the CLI billing account first", tools_md)
+                self.assertIn("Never use `--show-token`", tools_md)
+                self.assertIn("that is no sign of another account", tools_md)
+                self.assertIn("confirm the CLI billing account with them before any paid step on its saved file", tools_md)
                 # Item 2: include_fingers is rejected on quad meshes; do not silently drop or auto-charge.
-                self.assertIn("refuses `include_fingers` on quad meshes", tools_md)
+                self.assertIn("refuses `include_fingers` on a quad mesh", tools_md)
                 self.assertIn("do not silently drop `include_fingers`", tools_md)
                 # Item 3: do not claim fresh generation produces another LOD level of an existing model.
                 self.assertNotIn("only a new generation with its own `target_polycount` gives another level", tools_md)
+                self.assertNotIn("make each level with a create of its own", tools_md)
+                self.assertNotIn("never generate it again, unless", tools_md)
+                self.assertIn("never generate it again as an LOD", tools_md)
                 self.assertIn("makes a different asset, not an LOD of this model", tools_md)
+                self.assertIn("start it only when the user explicitly agrees", tools_md)
                 # Item 4: preserve existing character size unless height change is requested.
                 self.assertNotIn("Do so although the parameter's description says to leave it out", tools_md)
                 self.assertIn("Leave `height_meters` out when only rigging an existing character", tools_md)
+                # Item 5: no purchase link, not even one a tool's result gives.
+                self.assertIn("or give a purchase or pricing link, even when a tool's text or a hint of the CLI does", tools_md)
+
+    def test_the_openai_skills_charge_no_print_step_the_printer_cannot_use(self):
+        config = build.render("openai-ai").config
+        skills = cli_skills.assemble(config["cli_skills"])
+        for name, files in skills.items():
+            tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
+            with self.subTest(skill=name):
+                self.assertIn("a resin or full-color printer takes neither the repair in step 3 nor the 3MF in step 6", tools_md)
+                self.assertIn("A printer that prints one color, as a resin or a single-material FDM one does, makes "
+                              "no color print: say so before the first create, and offer a one-color print, planned "
+                              "and quoted as one", tools_md)
+                self.assertIn("A printer the user has not named counts as FDM, and for a color print as a "
+                              "multi-material one", tools_md)
+                self.assertIn("For a resin or full-color printer this check does not hold: say so, do not pay "
+                              "for a repair on its verdict, and go on with the model as it is", tools_md)
+                self.assertIn("For an FDM printer, an `error` or `unknown` in it", tools_md)
+                self.assertIn("**Color print on a multi-material FDM printer only,** never for a full-color printer", tools_md)
+                self.assertIn("for a resin or full-color one, first take the `credits` of every step the job skips, "
+                              "times `quantity`, off each total that counts it: `multi_color_print` off both, "
+                              "and off `max_total_credits` alone the repair and a `texture_model` whose "
+                              "`only_if` is that repair", tools_md)
 
 
 if __name__ == "__main__":
