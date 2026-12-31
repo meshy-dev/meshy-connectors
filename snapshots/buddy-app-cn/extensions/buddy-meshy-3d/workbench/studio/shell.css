@@ -7,12 +7,14 @@ body {
   overflow: hidden;
   font-family: system-ui, sans-serif;
 }
-/* Full screen, the studio UI keeps its last 150px free for ChatGPT's
-   composer. Nothing covers it here, so that strip hangs below the page. */
+/* In WorkBuddy, Meshy's server has the studio UI lay out as a panel, which,
+   unlike full screen, keeps no strip free for a composer at its foot. So the
+   frame is the tab's height: a taller one would cut off the studio's last
+   rows below the page. */
 iframe {
   display: block;
   width: 100%;
-  height: calc(100% + 150px);
+  height: 100%;
   border: 0;
 }
 main {
