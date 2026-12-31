@@ -344,7 +344,8 @@ class TargetsTest(unittest.TestCase):
                 group = rules.setdefault(line[2:].split("（")[0], [])
             elif line.startswith("  - "):
                 group.append(line)
-        least = {"游戏资产": 4, "3D 打印": 4, "商品建模": 3}
+        # How many rules each group has, at least: this catches a rule dropped, not a limit dropped from one.
+        least = {"游戏资产": 5, "3D 打印": 5, "商品建模": 3}
         self.assertEqual(list(rules), list(least))
         self.assertEqual([name for name, lines in rules.items() if len(lines) < least[name]], [])
         shared = {line for line in prompt("meshy").splitlines() if line.strip()}
