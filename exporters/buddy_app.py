@@ -1,4 +1,4 @@
-"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension with the app's tabs, pages and texts.
+"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension: the app's tab, work modes, pages and texts.
 
 A Buddy app is not a connector package (exporters/workbuddy.py): it holds no
 server settings and no skill. It names the WorkBuddy connector it works with by
@@ -12,13 +12,19 @@ changed in the app since (README). Like that toolkit,
 the exporter loads WorkBuddy's page bridge (wb.js) first in every page and
 allows its origin in csp.scriptDomains.
 
+The app has one tab, the studio page. Its work modes, with their scene
+capsules and template prompts, are the browser app's conversation.modes:
+WorkBuddy offers them in the chat beside the studio while that chat is empty.
+There WorkBuddy reads only the fields it knows, and warns of and drops any
+other: a mode is named by modeId, and defaultSelected names one of them.
+
 From host.buddy_app.source (base/buddy-app/):
   locales/<locale>.json   every text but the description, which is config's
   prompts/<mode>.txt      what each work mode adds to the agent's instructions
   assets/                 mode-<mode>.svg and capsule-<mode>-<scene>.svg
   shell/                  the studio page, as workbench/studio/
-The locale keys, icon names and prompt files follow the ids in new_task, and
-each must exist and be used: the exporter refuses a missing or a stray one.
+The locale keys, icon names and prompt files follow the ids in conversation,
+and each must exist and be used: the exporter refuses a missing or a stray one.
 """
 
 import json
@@ -35,8 +41,8 @@ BRIDGE = '<script src="https://www.workbuddy.cn/wb.js"></script>'
 BRIDGE_ORIGIN = "https://www.workbuddy.cn"
 CSP = {"script_domains": "scriptDomains", "frame_domains": "frameDomains",
        "resource_domains": "resourceDomains", "connect_domains": "connectDomains"}
-# The tabs: the chat home, and the studio page with its shell.
-HOME_TAB, STUDIO_TAB = "home", "studio"
+# The one tab: the studio page with its shell.
+STUDIO_TAB = "studio"
 STUDIO = "workbench/studio"
 # The page main.js frames, which loads the studio UI.
 STUDIO_UI_PAGE = "app.html"
@@ -66,18 +72,19 @@ def export(config, sources):
     extension_id = f"buddy-{app_id}"
     if not EXTENSION_ID.match(extension_id):
         raise ValueError(f"id {app_id!r} makes no WorkBuddy extension id")
-    new_task = app["new_task"]
-    if new_task["default_mode"] not in new_task["modes"]:
-        raise ValueError(f"host.buddy_app.new_task.default_mode {new_task['default_mode']!r} is not one of its modes")
+    conversation = app["conversation"]
+    if conversation["default_mode"] not in conversation["modes"]:
+        raise ValueError(f"host.buddy_app.conversation.default_mode {conversation['default_mode']!r}"
+                         " is not one of its modes")
 
     root = f"extensions/{extension_id}"
     logo = "logo" + PurePosixPath(config["assets"]["icon"]).suffix
-    home, keys, assets, prompts = _home(app_id, new_task)
-    nls = _nls(config, app, files, keys)
+    chat, keys, assets, prompts = _conversation(conversation)
+    nls = _nls(config, app, files, ["tab.studio", *keys])
     csp = _csp(app, files)
     out = {
         "buddy-app.json": _json(_buddy(config)),
-        f"{root}/extension.json": _json(_extension(config, app, extension_id, logo, home, csp)),
+        f"{root}/extension.json": _json(_extension(config, app, extension_id, logo, chat, csp)),
         f"{root}/distribution.request.json": _json({
             "grantedPermissions": app["permissions"],
             "grantedResources": {"connectors": [key]},
@@ -127,7 +134,7 @@ def _buddy(config):
     }
 
 
-def _extension(config, app, extension_id, logo, home, csp):
+def _extension(config, app, extension_id, logo, chat, csp):
     key = config["mcp"]["server_key"]
     studio = {"id": STUDIO_TAB, "name": "%tab.studio%", "closable": False, "url": f"./{STUDIO}/index.html"}
     return {
@@ -142,24 +149,24 @@ def _extension(config, app, extension_id, logo, home, csp):
                 "id": f"{extension_id}.app",
                 "name": config["display_name"]["zh"],
                 "icon": f"./assets/{logo}",
-                "defaultTabId": app["default_tab"],
+                "defaultTabId": STUDIO_TAB,
                 "when": f"buddyApp.loaded.{config['id']}",
                 "companionChat": {
                     "enabled": app["companion_chat"]["enabled"],
                     "defaultOpen": app["companion_chat"]["default_open"],
                 },
-                "tabs": [home, studio],
+                "conversation": chat,
+                "tabs": [studio],
             }]
         },
         "customFields": {"buddyApp": {"appId": config["id"]}},
     }
 
 
-def _home(app_id, new_task):
-    """The chat home's tab, and the locale keys, icons and prompt files it names."""
-    keys = ["tab.newTask", "tab.studio", "home.header.title", "home.chatInput.placeholder"]
-    assets, prompts, modes = set(), set(), []
-    for mode, scenes in new_task["modes"].items():
+def _conversation(conversation):
+    """The companion chat's work modes, and the locale keys, icons and prompt files they name."""
+    keys, assets, prompts, modes = [], set(), set(), []
+    for mode, scenes in conversation["modes"].items():
         icon, prompt = f"assets/mode-{mode}.svg", f"prompts/{mode}.txt"
         assets.add(icon)
         prompts.add(prompt)
@@ -183,24 +190,14 @@ def _home(app_id, new_task):
             })
             keys += [f"{prefix}.templates.{t}.{part}" for t in templates for part in ("title", "prompt")]
         modes.append({
-            "id": mode,
+            "modeId": mode,
             "title": f"%home.modes.{mode}.title%",
             "icon": f"./{icon}",
             "systemPromptAppendFile": f"./{prompt}",
             "scenes": entries,
         })
-    tab = {
-        "id": HOME_TAB,
-        "name": "%tab.newTask%",
-        "url": f"/home/{app_id}",
-        "newTask": {
-            "title": "%home.header.title%",
-            "placeholder": "%home.chatInput.placeholder%",
-            "defaultModeId": new_task["default_mode"],
-            "workModes": modes,
-        },
-    }
-    return tab, keys, assets, prompts
+    chat = {"modes": {"defaultSelected": conversation["default_mode"], "items": modes}}
+    return chat, keys, assets, prompts
 
 
 def _nls(config, app, files, keys):
@@ -250,7 +247,7 @@ def _check_used(app, files, folder, used):
     if missing:
         raise ValueError(f"base/{app['source']}/ lacks {', '.join(missing)}")
     if unused:
-        raise ValueError(f"base/{app['source']}/ holds {', '.join(unused)}, which new_task does not name")
+        raise ValueError(f"base/{app['source']}/ holds {', '.join(unused)}, which no work mode names")
 
 
 class _ModuleScripts(HTMLParser):

@@ -129,10 +129,10 @@
           }
         },
         "buddy_app": {
-          "description": "WorkBuddy's Buddy app (Buddy App 2.0): the app's chat home and studio page, which work through the WorkBuddy connector filed under mcp.server_key. The texts, prompts, icons and pages are files under base/ (source).",
+          "description": "WorkBuddy's Buddy app (Buddy App 2.0): the studio page, and the work modes of the chat beside it, which work through the WorkBuddy connector filed under mcp.server_key. The texts, prompts, icons and pages are files under base/ (source).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["source", "language", "default_tab", "companion_chat", "permissions", "new_task", "studio_url", "csp"],
+          "required": ["source", "language", "companion_chat", "permissions", "conversation", "studio_url", "csp"],
           "properties": {
             "source": {
               "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/<mode>.txt, assets/ (mode-<mode>.svg, capsule-<mode>-<scene>.svg) and shell/, the studio page. Variables expand in shell/ only.",
@@ -141,10 +141,6 @@
             "language": {
               "description": "The default language, whose texts WorkBuddy shows where it has none in the user's.",
               "enum": ["zh", "en"]
-            },
-            "default_tab": {
-              "description": "The tab the app opens on: the chat home or the studio page.",
-              "enum": ["home", "studio"]
             },
             "companion_chat": {
               "description": "The chat beside the studio page.",
@@ -163,8 +159,8 @@
               "uniqueItems": true,
               "items": { "type": "string", "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)+$" }
             },
-            "new_task": {
-              "description": "The chat home: per work mode, its scene capsules, and per scene, its template prompts. Their texts are in the locale files under keys made of these ids.",
+            "conversation": {
+              "description": "The work modes the chat beside the studio page offers while it is empty: per work mode, its scene capsules, and per scene, its template prompts. Their texts are in the locale files under keys made of these ids.",
               "type": "object",
               "additionalProperties": false,
               "required": ["default_mode", "modes"],

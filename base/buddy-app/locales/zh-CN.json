@@ -1,8 +1,5 @@
 {
-  "tab.studio": "Meshy 工作室",
-  "tab.newTask": "对话",
-  "home.chatInput.placeholder": "描述你想要的 3D 模型，或上传一张图片",
-  "home.header.title": "Meshy 3D · AI 建模平台",
+  "tab.studio": "工作室",
   "home.modes.game.title": "游戏资产",
   "home.modes.print.title": "3D打印",
   "home.modes.product.title": "商品建模",

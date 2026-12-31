@@ -5,16 +5,16 @@ description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy
 
 # Change and release the Buddy app
 
-`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: a chat home with Meshy's work modes and the studio page, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
+`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: the studio page, with Meshy's work modes in the chat beside it, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
 
 ## 1. Make the change
 
 | To change | Edit |
 |---|---|
 | The studio UI the app shows | `host.buddy_app.studio_url` in `targets/buddy-app-cn.yaml` |
-| A text on the home, a tab or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
+| A text of the studio tab, a work mode, a scene or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
 | The app's description (card and detail page) | `description` in `layers/host/buddy-app.yaml` |
-| The work modes, scenes or templates | `new_task` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<mode>-<scene>.svg` for a new scene, and `assets/mode-<mode>.svg` and `prompts/<mode>.txt` for a new mode |
+| The work modes, scenes or templates the chat beside the studio offers | `conversation` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<mode>-<scene>.svg` for a new scene, and `assets/mode-<mode>.svg` and `prompts/<mode>.txt` for a new mode |
 | What a mode adds to the agent's instructions | `base/buddy-app/prompts/<mode>.txt` (at most 16,000 characters: the build refuses more) |
 | The studio page itself | `base/buddy-app/shell/`, with its tests in `tests/buddy-app/` |
 | The origins the pages may reach | `host.buddy_app.csp` in the target |
@@ -50,7 +50,7 @@ dir=$(mktemp -d) && unzip -q "dist/buddy-app-cn-$version.zip" -d "$dir"
 node "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/builtin-plugins/workbuddy-creator-tools/shared/scripts/validate-buddy-app.mjs" "$dir"
 ```
 
-It must print `"valid": true` and exit 0. Version 2.0.0 gets three warnings (no templates on the home before a capsule is chosen, no description and no icon for the studio tab) and the i18n audit's findings (no `brand.summary`, `brand.summaryEn` or `brand.nameEn`, Chinese in the default text file, the app's name written as it is). Anything beyond those, read before you go on.
+It must print `"valid": true` and exit 0. Version 2.0.0 gets two warnings (no description and no icon for the studio tab) and the i18n audit's findings (no `brand.summary`, `brand.summaryEn` or `brand.nameEn`, Chinese in the default text file, the app's name written as it is). Anything beyond those, read before you go on.
 
 ## 4. Open the pull request
 
@@ -77,7 +77,7 @@ The holder of Meshy's WorkBuddy open platform account does this in WorkBuddy, wi
 4. The skill checks the app's name, summary and description in both languages. The package has no English name and no summaries of its own (`brand.nameEn`, `brand.summary`, `brand.summaryEn`), so the skill asks for them. Answer from the package's `buddy-app.json`: the English name is `brand.title` (`Meshy 3D`), the Chinese summary `brand.description`, and the English summary `brand.descriptionEn`.
 5. Give these, and every other answer, as answers only. Do not let WorkBuddy write them, or anything else, into the unzipped folder, or fix a warning in its files: the upload must be what the repo built. A change belongs here, as a new version.
 6. The skill binds a copy of the package, staged in a folder of its own, to the app's ID on the open platform. That ID is never written in this repo. It checks the copy, then asks before it uploads: confirm.
-7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models before you go on.
+7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models, and that the chat beside it offers the work modes and their scene capsules, before you go on.
 8. It asks before it submits the version for review: confirm. It reports the review's progress.
 9. Once the version is approved, it asks before it publishes, and to which audience: confirm. The version that is live stays live until then.
 

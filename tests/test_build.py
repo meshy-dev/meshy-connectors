@@ -29,6 +29,39 @@ BRIDGE_ALIAS = re.compile(
     r"|\bwb" + _MEMBER + r"[\w$]+\s*[,)\]}]"
 )
 
+# The fields WorkBuddy reads in a browser app's conversation, and those each
+# kind needs. WorkBuddy warns of any other field and drops it.
+CONVERSATION_FIELDS = {
+    "conversation": {"modes"},
+    "modes": {"defaultSelected", "items"},
+    "mode": {"modeId", "title", "icon", "systemPromptAppend", "systemPromptAppendFile", "expert", "plugins", "skills",
+             "scenes"},
+    "scene": {"id", "title", "icon", "systemPromptAppend", "systemPromptAppendFile", "templates", "expert", "plugins",
+              "skills"},
+    "template": {"id", "title", "prompt", "icon"},
+}
+CONVERSATION_REQUIRED = {"mode": {"modeId"}, "scene": {"id", "title"}, "template": {"id", "title", "prompt"}}
+
+
+def conversation_problems(conversation):
+    """Each field of a browser app's conversation that WorkBuddy would drop, and each it needs and lacks."""
+    problems = []
+
+    def check(value, kind, path):
+        problems.extend(f"{path}.{k}: unknown" for k in sorted(set(value) - CONVERSATION_FIELDS[kind]))
+        problems.extend(f"{path}.{k}: missing" for k in sorted(CONVERSATION_REQUIRED.get(kind, set()) - set(value)))
+
+    check(conversation, "conversation", "conversation")
+    modes = conversation.get("modes", {})
+    check(modes, "modes", "conversation.modes")
+    for i, mode in enumerate(modes.get("items", [])):
+        check(mode, "mode", f"conversation.modes.items[{i}]")
+        for j, scene in enumerate(mode.get("scenes", [])):
+            check(scene, "scene", f"conversation.modes.items[{i}].scenes[{j}]")
+            for k, template in enumerate(scene.get("templates", [])):
+                check(template, "template", f"conversation.modes.items[{i}].scenes[{j}].templates[{k}]")
+    return problems
+
 
 def strip_js_comments(source):
     """`source` without its // and /* */ comments; string and template literals
@@ -246,6 +279,37 @@ class TargetsTest(unittest.TestCase):
                          {"connectors": [key]})
         self.assertIn(f'export const CONNECTOR_ID = "{key}";'.encode(),
                       app.files[f"{root}/workbench/studio/connection.js"])
+
+    def test_the_buddy_app_offers_its_work_modes_in_the_chat_beside_the_studio(self):
+        rendered = build.render("buddy-app-cn")
+        root = "extensions/buddy-meshy-3d"
+        text = rendered.files[f"{root}/extension.json"].decode()
+        app = json.loads(text)["ui"]["browserApps"][0]
+        # The studio is the one tab: no chat home, no newTask.
+        self.assertEqual([tab["id"] for tab in app["tabs"]], ["studio"])
+        self.assertEqual([tab for tab in app["tabs"] if "newTask" in tab or tab["url"].startswith("/home")], [])
+        self.assertEqual(app["defaultTabId"], "studio")
+        self.assertEqual(app["companionChat"], {"enabled": True, "defaultOpen": True})
+        conversation = app["conversation"]
+        self.assertEqual(conversation_problems(conversation), [])
+        modes = conversation["modes"]
+        self.assertEqual([mode["modeId"] for mode in modes["items"]], ["game", "print", "product"])
+        self.assertEqual(modes["defaultSelected"], "game")
+        for mode in modes["items"]:
+            with self.subTest(mode=mode["modeId"]):
+                self.assertEqual(mode["systemPromptAppendFile"], f"./prompts/{mode['modeId']}.txt")
+                self.assertTrue(mode["scenes"])
+                self.assertTrue(all(scene["templates"] for scene in mode["scenes"]))
+        # Every file the work modes name is in the package.
+        named = [holder[field] for mode in modes["items"] for holder in [mode, *mode["scenes"]]
+                 for field in ("icon", "systemPromptAppendFile") if field in holder]
+        self.assertEqual(len(named), sum(2 + len(mode["scenes"]) for mode in modes["items"]))
+        self.assertEqual([path for path in named if f"{root}/{path.removeprefix('./')}" not in rendered.files], [])
+        # Every text the extension names is in every text file.
+        keys = set(re.findall(r'"%([^%"]+)%"', text))
+        for name in ("extension.nls.json", "extension.nls.zh-cn.json", "extension.nls.en.json"):
+            with self.subTest(texts=name):
+                self.assertEqual(sorted(keys - set(json.loads(rendered.files[f"{root}/{name}"]))), [])
 
     def test_the_buddy_app_pins_its_studio_ui_and_leaves_no_variable(self):
         rendered = build.render("buddy-app-cn")
@@ -677,16 +741,16 @@ class BuddyAppExporterTest(unittest.TestCase):
                 "timeout_ms": 1500, "server_key": "key-x"},
         "assets": {"icon": "assets/icon.svg"},
         "host": {"ui_cards": True, "buddy_app": {
-            "source": "app", "language": "en", "default_tab": "home",
+            "source": "app", "language": "en",
             "companion_chat": {"enabled": True, "default_open": False},
             "permissions": ["mcp.list", "mcp.callTool"],
-            "new_task": {"default_mode": "m", "modes": {"m": {"s": ["t"]}}},
+            "conversation": {"default_mode": "m", "modes": {"m": {"s": ["t"]}}},
             "studio_url": STUDIO,
             "csp": {"script_domains": ["https://cdn.example"], "frame_domains": ["https://f.example"],
                     "resource_domains": ["https://r.example"], "connect_domains": ["https://c.example"]}}},
     }
-    KEYS = ["tab.newTask", "tab.studio", "home.header.title", "home.chatInput.placeholder", "home.modes.m.title",
-            "home.scenes.m.s.title", "home.scenes.m.s.templates.t.title", "home.scenes.m.s.templates.t.prompt"]
+    KEYS = ["tab.studio", "home.modes.m.title", "home.scenes.m.s.title", "home.scenes.m.s.templates.t.title",
+            "home.scenes.m.s.templates.t.prompt"]
 
     def files(self, **changes):
         files = {
@@ -727,20 +791,17 @@ class BuddyAppExporterTest(unittest.TestCase):
             "resources": {"connectors": ["key-x"], "mcp": ["connector:key-x"]},
             "csp": csp,
             "ui": {"browserApps": [{
-                "id": "buddy-app-x.app", "name": "名字", "icon": "./assets/logo.svg", "defaultTabId": "home",
+                "id": "buddy-app-x.app", "name": "名字", "icon": "./assets/logo.svg", "defaultTabId": "studio",
                 "when": "buddyApp.loaded.app-x", "companionChat": {"enabled": True, "defaultOpen": False},
-                "tabs": [
-                    {"id": "home", "name": "%tab.newTask%", "url": "/home/app-x", "newTask": {
-                        "title": "%home.header.title%", "placeholder": "%home.chatInput.placeholder%",
-                        "defaultModeId": "m", "workModes": [{
-                            "id": "m", "title": "%home.modes.m.title%", "icon": "./assets/mode-m.svg",
-                            "systemPromptAppendFile": "./prompts/m.txt", "scenes": [{
-                                "id": "m.s", "title": "%home.scenes.m.s.title%",
-                                "icon": "./assets/capsule-m-s.svg", "templates": [{
-                                    "id": "t", "title": "%home.scenes.m.s.templates.t.title%",
-                                    "prompt": "%home.scenes.m.s.templates.t.prompt%"}]}]}]}},
-                    {"id": "studio", "name": "%tab.studio%", "closable": False,
-                     "url": "./workbench/studio/index.html"}]}]},
+                "conversation": {"modes": {"defaultSelected": "m", "items": [{
+                    "modeId": "m", "title": "%home.modes.m.title%", "icon": "./assets/mode-m.svg",
+                    "systemPromptAppendFile": "./prompts/m.txt", "scenes": [{
+                        "id": "m.s", "title": "%home.scenes.m.s.title%",
+                        "icon": "./assets/capsule-m-s.svg", "templates": [{
+                            "id": "t", "title": "%home.scenes.m.s.templates.t.title%",
+                            "prompt": "%home.scenes.m.s.templates.t.prompt%"}]}]}]}},
+                "tabs": [{"id": "studio", "name": "%tab.studio%", "closable": False,
+                          "url": "./workbench/studio/index.html"}]}]},
             "customFields": {"buddyApp": {"appId": "app-x"}}})
         self.assertEqual(json.loads(files[f"{root}/distribution.request.json"]), {
             "grantedPermissions": ["mcp.list", "mcp.callTool"], "grantedResources": {"connectors": ["key-x"]},
@@ -749,12 +810,42 @@ class BuddyAppExporterTest(unittest.TestCase):
         self.assertEqual(list(english.items())[0], ("app.description", "Description"))
         self.assertEqual(english["tab.studio"], "en tab.studio")
         self.assertEqual(list(json.loads(files[f"{root}/extension.nls.zh-cn.json"]).items())[:2],
-                         [("app.description", "描述"), ("tab.newTask", "中tab.newTask")])
+                         [("app.description", "描述"), ("tab.studio", "中tab.studio")])
         self.assertEqual(files[f"{root}/extension.nls.json"], files[f"{root}/extension.nls.en.json"])
         self.assertEqual(files[f"{root}/assets/logo.svg"], b"<svg>logo</svg>")
         self.assertEqual(files[f"{root}/workbench/studio/index.html"],
                          b'<html><head><script src="https://www.workbuddy.cn/wb.js"></script><title>x</title></head></html>')
         self.assertEqual(files[f"{root}/workbench/studio/main.js"], b"// <head>")
+
+    def test_the_work_modes_go_to_the_chat_in_workbuddy_s_fields(self):
+        modes = {"a": {"s1": ["t1", "t2"]}, "b": {"s2": ["t3"], "s3": ["t4"]}}
+        keys = ["tab.studio"] + [k for mode, scenes in modes.items() for k in [f"home.modes.{mode}.title"] + [
+            k for scene, templates in scenes.items() for k in [f"home.scenes.{mode}.{scene}.title"] + [
+                f"home.scenes.{mode}.{scene}.templates.{t}.{part}" for t in templates for part in ("title", "prompt")]]]
+        files = self.files(**{
+            "locales/zh-CN.json": json.dumps({k: f"中{k}" for k in keys}).encode(),
+            "locales/en.json": json.dumps({k: f"en {k}" for k in keys}).encode(),
+            "prompts/m.txt": None, "assets/mode-m.svg": None, "assets/capsule-m-s.svg": None,
+            **{f"prompts/{mode}.txt": f"prompt {mode}".encode() for mode in modes},
+            **{f"assets/mode-{mode}.svg": b"<svg/>" for mode in modes},
+            **{f"assets/capsule-{mode}-{scene}.svg": b"<svg/>" for mode, scenes in modes.items() for scene in scenes},
+        })
+        out = self.export(self.with_app(conversation={"default_mode": "b", "modes": modes}), files)
+        root = "extensions/buddy-app-x"
+        app = json.loads(out[f"{root}/extension.json"])["ui"]["browserApps"][0]
+        self.assertEqual([tab["id"] for tab in app["tabs"]], ["studio"])
+        conversation = app["conversation"]
+        self.assertEqual(conversation_problems(conversation), [])
+        self.assertEqual(conversation["modes"]["defaultSelected"], "b")
+        self.assertEqual([(m["modeId"], [(s["id"], [t["id"] for t in s["templates"]]) for s in m["scenes"]])
+                          for m in conversation["modes"]["items"]],
+                         [("a", [("a.s1", ["t1", "t2"])]), ("b", [("b.s2", ["t3"]), ("b.s3", ["t4"])])])
+        named = [holder[field] for mode in conversation["modes"]["items"] for holder in [mode, *mode["scenes"]]
+                 for field in ("icon", "systemPromptAppendFile") if field in holder]
+        self.assertEqual(sorted(named), sorted(
+            ["./prompts/a.txt", "./prompts/b.txt", "./assets/mode-a.svg", "./assets/mode-b.svg",
+             "./assets/capsule-a-s1.svg", "./assets/capsule-b-s2.svg", "./assets/capsule-b-s3.svg"]))
+        self.assertEqual([path for path in named if f"{root}/{path[2:]}" not in out], [])
 
     def test_the_language_picks_the_fallback_texts(self):
         files = self.export(self.with_app(language="zh"))
@@ -775,14 +866,16 @@ class BuddyAppExporterTest(unittest.TestCase):
             "empty texts for tab.studio": (None, self.files(**{"locales/zh-CN.json": json.dumps(
                 dict(zh, **{"tab.studio": " "})).encode()})),
             "lacks assets/capsule-m-s.svg": (None, self.files(**{"assets/capsule-m-s.svg": None})),
-            "holds assets/old.svg, which new_task does not name": (None, self.files(**{"assets/old.svg": b"x"})),
+            "holds assets/old.svg, which no work mode names": (None, self.files(**{"assets/old.svg": b"x"})),
             "lacks prompts/m.txt": (None, self.files(**{"prompts/m.txt": None})),
             "prompts/m.txt is empty": (None, self.files(**{"prompts/m.txt": b" \n"})),
             "no place for: notes.md": (None, self.files(**{"notes.md": b"x"})),
             "no place for: locales/fr.json": (None, self.files(**{"locales/fr.json": b"{}"})),
             "would replace the app's icon": (None, self.files(**{"assets/logo.svg": b"x"})),
-            "default_mode 'x' is not one of its modes": (
-                self.with_app(new_task={"default_mode": "x", "modes": {"m": {"s": ["t"]}}}), None),
+            "conversation.default_mode 'x' is not one of its modes": (
+                self.with_app(conversation={"default_mode": "x", "modes": {"m": {"s": ["t"]}}}), None),
+            "no use for tab.newTask": (None, self.files(**{"locales/en.json": json.dumps(
+                dict({k: "x" for k in self.KEYS}, **{"tab.newTask": "x"})).encode()})),
             "does not allow the studio UI's https://cdn.example": (
                 self.with_app(csp=dict(csp, script_domains=["https://other.example"])), None),
             "which the exporter adds for wb.js": (

@@ -1,8 +1,5 @@
 {
-  "tab.studio": "Meshy Studio",
-  "tab.newTask": "Chat",
-  "home.chatInput.placeholder": "Describe the 3D model you want, or upload an image",
-  "home.header.title": "Meshy 3D · AI 3D Modeling Platform",
+  "tab.studio": "Studio",
   "home.modes.game.title": "Game Assets",
   "home.modes.print.title": "3D Printing",
   "home.modes.product.title": "Product 3D",

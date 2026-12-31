@@ -1,9 +1,9 @@
 # WorkBuddy's Buddy apps (Buddy App 2.0). Unlike the connector package
-# (host/workbuddy), a Buddy app holds no server settings and no skill: it is a
-# chat home with Meshy's work modes and the studio page, whose shell checks
-# that the WorkBuddy connector filed under mcp.server_key is connected and
-# frames the studio UI. Its texts, prompts, icons and pages are under
-# base/buddy-app/; exporters/buddy_app.py maps them.
+# (host/workbuddy), a Buddy app holds no server settings and no skill: it is
+# the studio page, whose shell checks that the WorkBuddy connector filed under
+# mcp.server_key is connected and frames the studio UI, and Meshy's work modes
+# in the chat beside it, where models are made. Its texts, prompts, icons and
+# pages are under base/buddy-app/; exporters/buddy_app.py maps them.
 host:
   # WorkBuddy shows the model cards, and the shell finds Meshy's server by
   # open_meshy_studio.
@@ -11,7 +11,6 @@ host:
   buddy_app:
     source: buddy-app
     language: zh
-    default_tab: studio
     companion_chat:
       enabled: true
       default_open: true
@@ -24,12 +23,13 @@ host:
       - connectors.connect
       - mcp.list
       - mcp.callTool
-    # Carried over from the WorkBuddy 1.0 app. Each mode is a group of scene
+    # The work modes the chat beside the studio offers while it is empty,
+    # carried over from the WorkBuddy 1.0 app. Each mode is a group of scene
     # capsules, each scene four template prompts; locales/ holds their texts
     # under home.modes.<mode>, home.scenes.<mode>.<scene> and its
     # templates.<template>, and prompts/<mode>.txt what the mode adds to the
     # agent's instructions.
-    new_task:
+    conversation:
       default_mode: game
       modes:
         game:
