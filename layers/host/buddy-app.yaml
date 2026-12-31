@@ -30,8 +30,9 @@ host:
     # the one mode, in the order listed here. A scene is <group>.<scene>, its
     # group the 1.0 app's mode it came from: the scene adds
     # prompts/<group>.txt to the agent's instructions, and the mode
-    # prompts/<mode>.txt, which holds what every group shares, to every
-    # message. locales/ holds the texts under home.modes.<mode>,
+    # prompts/<mode>.txt to every message: what every group shares, and for a
+    # message sent with no scene, each group's key rules in short. locales/
+    # holds the texts under home.modes.<mode>,
     # home.scenes.<group>.<scene> and its templates.<template>.
     conversation:
       mode: meshy

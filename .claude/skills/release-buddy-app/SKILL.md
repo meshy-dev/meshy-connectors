@@ -15,7 +15,7 @@ description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy
 | A text of the studio tab, a scene or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
 | The app's description (card and detail page) | `description` in `layers/host/buddy-app.yaml` |
 | The scenes or templates the chat beside the studio offers, or their order | `conversation.scenes` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<group>-<scene>.svg` for a new scene, and `prompts/<group>.txt` for a new group. Keep every scene in the one mode: WorkBuddy's chat shows the default mode's scenes alone, with no way to pick another |
-| What the chat adds to the agent's instructions | `base/buddy-app/prompts/meshy.txt` for every message, `prompts/<group>.txt` for a scene of that group (each at most 16,000 characters: the build refuses more). WorkBuddy puts the first before the second, so a rule every group needs goes in `meshy.txt` alone |
+| What the chat adds to the agent's instructions | `base/buddy-app/prompts/meshy.txt` for every message, `prompts/<group>.txt` for a scene of that group. WorkBuddy puts the first before the second and keeps 16,000 characters of the two together; the build refuses more. A rule every group needs goes in `meshy.txt` alone. Its last section gives each group's key rules in short, for a message sent with no scene: when a group's file changes one of them, change it there too |
 | The studio page itself | `base/buddy-app/shell/`, with its tests in `tests/buddy-app/` |
 | The origins the pages may reach | `host.buddy_app.csp` in the target |
 | The page bridge methods the shell calls | `permissions` in the host layer |
@@ -28,7 +28,7 @@ A new studio UI build:
 
 ## 2. Bump the version
 
-Bump `version` in `targets/buddy-app-cn.yaml` for every change to the package's files: a patch for a correction, a minor version for a new studio UI, new texts or new modes. The studio UI address and the version go together. A version that has never been uploaded may take more changes under its number. A change to the host layer or to `base/buddy-app/` changes this package only; a change to `layers/site/cn.yaml` changes every China-site package.
+Bump `version` in `targets/buddy-app-cn.yaml` for every change to the package's files: a patch for a correction, a minor version for a new studio UI, new texts or new scenes. The studio UI address and the version go together. A version that has never been uploaded may take more changes under its number. A change to the host layer or to `base/buddy-app/` changes this package only; a change to `layers/site/cn.yaml` changes every China-site package.
 
 ## 3. Build and check
 

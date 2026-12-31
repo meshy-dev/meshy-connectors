@@ -135,7 +135,7 @@
           "required": ["source", "language", "companion_chat", "permissions", "conversation", "studio_url", "csp"],
           "properties": {
             "source": {
-              "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/<mode>.txt, assets/ (mode-<mode>.svg, capsule-<mode>-<scene>.svg) and shell/, the studio page. Variables expand in shell/ only.",
+              "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/ (<mode>.txt and <group>.txt), assets/ (capsule-<group>-<scene>.svg) and shell/, the studio page. Variables expand in shell/ only.",
               "type": "string"
             },
             "language": {

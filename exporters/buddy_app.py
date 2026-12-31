@@ -21,8 +21,9 @@ knows, and warns of and drops any other: a mode is named by modeId.
 
 A scene is <group>.<scene>. WorkBuddy adds the mode's prompt to the agent's
 instructions for every message, and a chosen scene's after it, so the mode's
-(prompts/<mode>.txt) holds what every group shares and each group's
-(prompts/<group>.txt) the rest.
+(prompts/<mode>.txt) holds what every group shares, with each group's key
+rules in short for a message sent with no scene, and each group's
+(prompts/<group>.txt) holds the rest. The two together must fit PROMPT_LIMIT.
 
 From host.buddy_app.source (base/buddy-app/):
   locales/<locale>.json   every text but the description, which is config's
@@ -52,9 +53,12 @@ STUDIO_TAB = "studio"
 STUDIO = "workbench/studio"
 # The page main.js frames, which loads the studio UI.
 STUDIO_UI_PAGE = "app.html"
-# The most a mode's prompt (systemPromptAppendFile) may hold, in characters
-# as WorkBuddy counts them: UTF-16 code units, a JavaScript string's length.
+# The most the instructions a session takes from the app may hold, in
+# characters as WorkBuddy counts them: UTF-16 code units, a JavaScript
+# string's length. WorkBuddy trims the mode's prompt and the chosen scene's,
+# joins them with PROMPT_JOIN, and cuts what is past the limit.
 PROMPT_LIMIT = 16_000
+PROMPT_JOIN = "\n\n"
 # Elements whose scripts a browser that runs scripts never starts.
 INERT = {"template", "noscript"}
 DESCRIPTION_KEY = "app.description"
@@ -101,14 +105,17 @@ def export(config, sources):
     _check_used(app, files, "prompts/", prompts)
     for path in sorted(assets | prompts):
         out[f"{root}/{path}"] = files[path]
-    for path in sorted(prompts):
-        text = files[path].decode()
-        if not text.strip():
-            raise ValueError(f"base/{app['source']}/{path} is empty")
-        length = len(text.encode("utf-16-le")) // 2
+    texts = {path: files[path].decode().strip() for path in prompts}
+    empty = sorted(path for path, text in texts.items() if not text)
+    if empty:
+        raise ValueError(f"base/{app['source']}/{empty[0]} is empty")
+    mode_prompt = f"prompts/{app['conversation']['mode']}.txt"
+    for path in sorted(prompts - {mode_prompt}):
+        length = _utf16_length(texts[mode_prompt] + PROMPT_JOIN + texts[path])
         if length > PROMPT_LIMIT:
-            raise ValueError(f"base/{app['source']}/{path} holds {length} characters, more than {PROMPT_LIMIT}"
-                             " (UTF-16 code units, as WorkBuddy counts)")
+            raise ValueError(f"base/{app['source']}/{mode_prompt} and {path} hold {length} characters together,"
+                             f" more than {PROMPT_LIMIT} (UTF-16 code units, as WorkBuddy counts the mode's prompt"
+                             " and a scene's joined)")
     pages = {path[len("shell/"):]: data for path, data in files.items() if path.startswith("shell/")}
     if "index.html" not in pages:
         raise ValueError(f"base/{app['source']}/shell/ has no index.html, the studio tab's page")
@@ -288,6 +295,10 @@ def _with_bridge(name, data):
     if text.count("<head>") != 1:
         raise ValueError(f"shell/{name} needs one <head> to load wb.js in")
     return text.replace("<head>", "<head>" + BRIDGE).encode()
+
+
+def _utf16_length(text):
+    return len(text.encode("utf-16-le")) // 2
 
 
 def _json(value):

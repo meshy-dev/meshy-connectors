@@ -63,6 +63,17 @@ def conversation_problems(conversation):
     return problems
 
 
+def prompt_sections(text):
+    """A prompt's lines under each `## ` heading, by heading, in order."""
+    sections, lines = {}, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            lines = sections.setdefault(line[3:], [])
+        elif lines is not None:
+            lines.append(line)
+    return sections
+
+
 def strip_js_comments(source):
     """`source` without its // and /* */ comments; string and template literals
     stay as they are. Enough for the shell, which has no regular expression
@@ -316,12 +327,33 @@ class TargetsTest(unittest.TestCase):
         # Every file the mode and its scenes name is in the package.
         named = [holder[field] for holder in [mode, *mode["scenes"]] for field in ("icon", "systemPromptAppendFile")]
         self.assertEqual([path for path in named if f"{root}/{path.removeprefix('./')}" not in rendered.files], [])
-        # WorkBuddy puts the mode's prompt before a scene's: what the mode's says, no group's says again.
-        shared = {line for line in rendered.files[f"{root}/prompts/meshy.txt"].decode().splitlines() if line.strip()}
-        for group in ("game", "print", "product"):
+        # WorkBuddy puts the mode's prompt before a scene's. The mode's holds the rules every group shares, and each
+        # group's key rules in short for a message sent with no scene; each group's holds its own. No section goes
+        # missing from either, and no line of the mode's is said again in a group's.
+        def prompt(name):
+            return rendered.files[f"{root}/prompts/{name}.txt"].decode()
+
+        sections = prompt_sections(prompt("meshy"))
+        general, free, routing = "通用规则", "免费账户的限制（遇到时如实解释，不要绕过）", "按用户要做的事分流"
+        self.assertEqual(list(sections), [general, free, routing])
+        self.assertGreaterEqual(len([line for line in sections[general] if line.startswith("- ")]), 7)
+        self.assertGreaterEqual(len([line for line in sections[free] if line.startswith("- ")]), 4)
+        rules = {}
+        for line in sections[routing]:
+            if line.startswith("- "):
+                group = rules.setdefault(line[2:].split("（")[0], [])
+            elif line.startswith("  - "):
+                group.append(line)
+        self.assertEqual(list(rules), ["游戏资产", "3D 打印", "商品建模"])
+        self.assertEqual([name for name, lines in rules.items() if len(lines) < 3], [])
+        shared = {line for line in prompt("meshy").splitlines() if line.strip()}
+        for group, headings in {
+                "game": ["角色定位", "工具与流程", "参数默认值", "绑骨的前提", "免费账户的限制（补充）"],
+                "print": ["角色定位", "工具与流程", "参数默认值", "不提供的能力", "免费账户的限制（补充）"],
+                "product": ["角色定位", "工具与流程", "注意事项"]}.items():
             with self.subTest(prompt=group):
-                lines = rendered.files[f"{root}/prompts/{group}.txt"].decode().splitlines()
-                self.assertEqual([line for line in lines if line in shared], [])
+                self.assertEqual(list(prompt_sections(prompt(group))), headings)
+                self.assertEqual([line for line in prompt(group).splitlines() if line in shared], [])
         # Every text the extension names is in every text file.
         keys = set(re.findall(r'"%([^%"]+)%"', text))
         for name in ("extension.nls.json", "extension.nls.zh-cn.json", "extension.nls.en.json"):
@@ -904,11 +936,15 @@ class BuddyAppExporterTest(unittest.TestCase):
                 self.with_app(csp=dict(csp, script_domains=["https://other.example"])), None),
             "which the exporter adds for wb.js": (
                 self.with_app(csp=dict(csp, script_domains=["https://cdn.example", "https://www.workbuddy.cn"])), None),
-            "prompts/m.txt holds 16001 characters, more than 16000": (None, self.files(**{
-                "prompts/m.txt": ("字" * 16_001).encode()})),
+            # The mode's prompt, the two characters that join them, and the scene's.
+            "prompts/m.txt and prompts/g.txt hold 16001 characters together, more than 16000": (None, self.files(**{
+                "prompts/m.txt": ("字" * 8_000).encode(), "prompts/g.txt": ("字" * 7_999).encode()})),
             # 16,000 code points, but the emoji is two UTF-16 code units.
-            "prompts/m.txt holds 16001 characters, more than 16000 \\(UTF-16": (None, self.files(**{
-                "prompts/m.txt": ("字" * 15_999 + "😀").encode()})),
+            "prompts/m.txt and prompts/g.txt hold 16001 characters together, more than 16000 \\(UTF-16": (
+                None, self.files(**{"prompts/m.txt": ("字" * 7_998 + "😀").encode(),
+                                    "prompts/g.txt": ("字" * 7_999).encode()})),
+            "prompts/m.txt and prompts/g.txt hold 16003 characters together(?# one file alone is over)": (
+                None, self.files(**{"prompts/m.txt": ("字" * 16_000).encode(), "prompts/g.txt": b"x"})),
             "has no app.html, the page that loads the studio UI": (None, self.files(**{"shell/app.html": None})),
             "shell/app.html loads host.buddy_app.studio_url in no module script(?# only main.js names it)": (None, self.files(**{
                 "shell/app.html": b"<head></head>", "shell/main.js": self.STUDIO.encode()})),
@@ -931,11 +967,15 @@ class BuddyAppExporterTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 self.export(config, files)
 
-    def test_a_prompt_may_fill_the_limit(self):
-        for text in ("字" * 16_000, "字" * 15_998 + "😀"):
-            with self.subTest(code_points=len(text)):
-                files = self.export(files=self.files(**{"prompts/m.txt": text.encode()}))
-                self.assertEqual(files["extensions/buddy-app-x/prompts/m.txt"].decode(), text)
+    def test_the_mode_s_and_a_scene_s_prompt_may_fill_the_limit_together(self):
+        # WorkBuddy trims each before it joins them, so white space at their ends does not count.
+        for mode, scene in [("字" * 8_000, "字" * 7_998), ("字" * 7_998 + "😀", "字" * 7_998),
+                            ("字" * 8_000 + "\n\n", "\n " + "字" * 7_998 + "\n")]:
+            with self.subTest(code_points=len(mode) + len(scene)):
+                files = self.export(files=self.files(**{"prompts/m.txt": mode.encode(),
+                                                        "prompts/g.txt": scene.encode()}))
+                self.assertEqual(files["extensions/buddy-app-x/prompts/m.txt"].decode(), mode)
+                self.assertEqual(files["extensions/buddy-app-x/prompts/g.txt"].decode(), scene)
 
     def test_a_module_script_after_a_template_still_counts(self):
         page = f'<head></head><template><script type="module" src="./x.js"></script></template>' \
