@@ -179,15 +179,19 @@ describe("StudioHost", () => {
     assertMatches(posted, [{ result: { structuredContent: { balance: 7 } } }]);
   });
 
-  it("hands the UI the server's features as the server sent them", async () => {
-    const features = { upload: true, panel_studio: true };
+  it("keeps the server's features but not the side panel's studio", async () => {
     const { posted, request } = setup(async () => ({
       structuredContent: {},
-      _meta: { "ai.meshy/ui": { ...features } },
+      _meta: { "ai.meshy/ui": { upload: true, panel_studio: true } },
     }));
     await request("tools/call", { name: "get_balance" });
-    assert.equal(posted.length, 1);
-    assert.deepEqual(posted[0].result._meta, { "ai.meshy/ui": features });
+    assertMatches(posted, [
+      {
+        result: {
+          _meta: { "ai.meshy/ui": { upload: true, panel_studio: false } },
+        },
+      },
+    ]);
   });
 
   it("passes a refused call on with the host's message", async () => {

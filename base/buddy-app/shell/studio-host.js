@@ -14,6 +14,8 @@ const METHOD_NOT_FOUND = -32601;
 const HOST_ERROR = -32000;
 /** How long a read the studio opens on may take. */
 const OPENING_READ_TIMEOUT_MS = 30_000;
+/** The key of a result's _meta where Meshy's server says what the UI may offer. */
+const UI_FEATURES_META = "ai.meshy/ui";
 /** The key of a block's _meta where the studio names a referenced asset. */
 const ASSET_META = "ai.meshy/asset";
 
@@ -251,10 +253,12 @@ export class StudioHost {
 /**
  * `raw` as the UI reads a tool result. WorkBuddy promises only the raw data
  * the tool returned: a host that hands over the text alone still gives the
- * UI its data, which Meshy's server also writes there as JSON. The rest goes
- * to the UI as the server sent it, the _meta where the server says what the
- * UI may offer among it: in WorkBuddy the studio has no Home and no composer
- * of its own, since models are made in the chat beside it.
+ * UI its data, which Meshy's server also writes there as JSON. The server
+ * offers every WorkBuddy view the side panel's studio (panel_studio), which
+ * has no Home and no composer; this page is the whole studio, as in ChatGPT,
+ * so it takes that back. Laid out full screen, the studio then keeps its last
+ * 150px free for a composer, which shell.css hangs below the tab: the two go
+ * together, and neither is right without the other.
  *
  * @param {unknown} raw
  * @returns {Record<string, unknown>}
@@ -268,6 +272,14 @@ function asPageResult(raw) {
       : { structuredContent: raw };
   if (result.structuredContent == null && result.isError !== true) {
     result.structuredContent = trailingJson(textOf(result.content));
+  }
+  const meta = isRecord(result._meta) ? result._meta : {};
+  const features = meta[UI_FEATURES_META];
+  if (isRecord(features)) {
+    result._meta = {
+      ...meta,
+      [UI_FEATURES_META]: { ...features, panel_studio: false },
+    };
   }
   return result;
 }

@@ -5,17 +5,18 @@ description: Change and release Meshy 3D's Buddy app for WorkBuddy (target buddy
 
 # Change and release the Buddy app
 
-`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: the studio page, with Meshy's scene capsules in the chat beside it, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
+`buddy-app-cn` is Meshy 3D's Buddy app in WorkBuddy's China market: a chat home with Meshy's work modes, where it opens, and the studio page, with Meshy's scene capsules in the chat beside it, which works through the `meshy-3d` connector that `workbuddy-cn` ships. The README's [The Buddy app](../../../README.md#the-buddy-app) says how it is built. A release is a pull request, a package built from `main`, and an upload that the open platform account holder makes in WorkBuddy.
 
 ## 1. Make the change
 
 | To change | Edit |
 |---|---|
 | The studio UI the app shows | `host.buddy_app.studio_url` in `targets/buddy-app-cn.yaml` |
-| A text of the studio tab, a scene or a template | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
+| A text of a tab, the home, a mode, a scene, a template or a guide card | the same key in both `base/buddy-app/locales/zh-CN.json` and `en.json` |
 | The app's description (card and detail page) | `description` in `layers/host/buddy-app.yaml` |
-| The scenes or templates the chat beside the studio offers, or their order | `conversation.scenes` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<group>-<scene>.svg` for a new scene, and `prompts/<group>.txt` for a new group. Keep every scene in the one mode: WorkBuddy's chat shows the default mode's scenes alone, with no way to pick another |
-| What the chat adds to the agent's instructions | `base/buddy-app/prompts/meshy.txt` for every message, `prompts/<group>.txt` for a scene of that group. WorkBuddy puts the first before the second and keeps 16,000 characters of the two together; the build refuses more. A rule every group needs goes in `meshy.txt` alone. Its last section gives each group's key rules in short, for a message sent with no scene: when a group's file changes one of them, change it there too |
+| The scenes or templates the chat beside the studio offers, or their order | `conversation.scenes` in `layers/host/buddy-app.yaml`, then the keys it names in both locale files, `assets/capsule-<group>-<scene>.svg` for a new scene, and `prompts/<group>.txt` for a new group. Keep every scene in the one mode: WorkBuddy's chat shows the default mode's scenes alone, with no way to pick another. The home shows the same scenes, a mode per group in their order: a new group is also a new home mode, in `new_task.modes`, with `assets/mode-<group>.svg` and its title in both locale files |
+| The home's modes, the templates it offers before a scene is chosen, its guide cards, or the tab the app opens on | `new_task` and `default_tab` in `layers/host/buddy-app.yaml`. A template is `<group>.<scene>.<template>` of the scenes; a guide card goes to a home mode or a tab, and its texts are `home.guides.<id>.title` and `.description` in both locale files. WorkBuddy shows three guide cards at most |
+| What the app adds to the agent's instructions | `base/buddy-app/prompts/meshy.txt` for every message, `prompts/<group>.txt` for a scene of that group. WorkBuddy puts the first before the second and keeps 16,000 characters of the two together. A home mode's prompt is `meshy.txt`, `prompts/home.txt` and its group's, which the build joins in that order into `prompts/home-<group>.txt`: `home.txt` is for the home alone. The build refuses any of these past 16,000 characters. A rule every group needs goes in `meshy.txt` alone. Its last section gives each group's key rules in short, for a message sent with no scene: when a group's file changes one of them, change it there too |
 | The studio page itself | `base/buddy-app/shell/`, with its tests in `tests/buddy-app/` |
 | The origins the pages may reach | `host.buddy_app.csp` in the target |
 | The page bridge methods the shell calls | `permissions` in the host layer |
@@ -77,7 +78,7 @@ The holder of Meshy's WorkBuddy open platform account does this in WorkBuddy, wi
 4. The skill checks the app's name, summary and description in both languages. The package has no English name and no summaries of its own (`brand.nameEn`, `brand.summary`, `brand.summaryEn`), so the skill asks for them. Answer from the package's `buddy-app.json`: the English name is `brand.title` (`Meshy 3D`), the Chinese summary `brand.description`, and the English summary `brand.descriptionEn`.
 5. Give these, and every other answer, as answers only. Do not let WorkBuddy write them, or anything else, into the unzipped folder, or fix a warning in its files: the upload must be what the repo built. A change belongs here, as a new version.
 6. The skill binds a copy of the package, staged in a folder of its own, to the app's ID on the open platform. That ID is never written in this repo. It checks the copy, then asks before it uploads: confirm.
-7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview and its studio tab: check that the tab connects Meshy and shows the studio with your models, and that the chat beside it offers all twenty scene capsules, before you go on.
+7. After the upload, it gives a preview link that colleagues in the same organization can open. Open the preview, and before you go on, check that it opens on 对话 with the three modes, the templates and the guide cards, and that a request there opens Meshy's asset preview beside the chat. Then on 工作室, check that the tab connects Meshy and shows the studio with its Home, composer and your models, with nothing cut off and no gap at its foot, and that the chat beside it, closed at first, offers all twenty scene capsules.
 8. It asks before it submits the version for review: confirm. It reports the review's progress.
 9. Once the version is approved, it asks before it publishes, and to which audience: confirm. The version that is live stays live until then.
 

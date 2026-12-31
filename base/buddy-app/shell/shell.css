@@ -7,14 +7,19 @@ body {
   overflow: hidden;
   font-family: system-ui, sans-serif;
 }
-/* In WorkBuddy, Meshy's server has the studio UI lay out as a panel, which,
-   unlike full screen, keeps no strip free for a composer at its foot. So the
-   frame is the tab's height: a taller one would cut off the studio's last
-   rows below the page. */
+/* Full screen, the studio UI keeps its last 150px free for ChatGPT's
+   composer. Nothing covers it here, so the frame is 150px taller than the tab
+   and that strip hangs below the page, which hides overflow: the studio's own
+   content then ends at the tab's foot, with no gap. This holds only while the
+   studio lays out full screen, which studio-host.js makes sure of by turning
+   off the server's side panel studio (panel_studio) in every result. Change
+   neither without the other: a panel keeps no such strip, so this frame would
+   cut off its last 150px, and a full-screen studio in a frame the tab's height
+   leaves a 150px gap at its foot. */
 iframe {
   display: block;
   width: 100%;
-  height: 100%;
+  height: calc(100% + 150px);
   border: 0;
 }
 main {

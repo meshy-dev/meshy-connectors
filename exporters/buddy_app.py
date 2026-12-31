@@ -1,4 +1,4 @@
-"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension: the app's tab, scenes, pages and texts.
+"""WorkBuddy Buddy app (Buddy App 2.0): buddy-app.json and one extension: the app's tabs, scenes, pages and texts.
 
 A Buddy app is not a connector package (exporters/workbuddy.py): it holds no
 server settings and no skill. It names the WorkBuddy connector it works with by
@@ -12,26 +12,32 @@ changed in the app since (README). Like that toolkit,
 the exporter loads WorkBuddy's page bridge (wb.js) first in every page and
 allows its origin in csp.scriptDomains.
 
-The app has one tab, the studio page. Its scene capsules and template
-prompts are the browser app's conversation.modes, which WorkBuddy offers in the
-chat beside the studio while that chat is empty. That chat shows the scenes of
-the default mode alone, with no way to pick another, so there is one mode,
-defaultSelected, holding every scene. There WorkBuddy reads only the fields it
-knows, and warns of and drops any other: a mode is named by modeId.
+The app has two tabs. The first, home, is WorkBuddy's own chat home (newTask),
+with a work mode per group of scenes. The second is the studio page, with
+WorkBuddy's chat beside it. That chat offers the browser app's
+conversation.modes while it is empty, but shows the scenes of the default mode
+alone, with no way to pick another, so there is one mode, defaultSelected,
+holding every scene. There WorkBuddy reads only the fields it knows, and warns
+of and drops any other: a mode is named by modeId.
 
-A scene is <group>.<scene>. WorkBuddy adds the mode's prompt to the agent's
-instructions for every message, and a chosen scene's after it, so the mode's
-(prompts/<mode>.txt) holds what every group shares, with each group's key
-rules in short for a message sent with no scene, and each group's
-(prompts/<group>.txt) holds the rest. The two together must fit PROMPT_LIMIT.
+A scene is <group>.<scene>. WorkBuddy adds a mode's prompt to the agent's
+instructions for every message, and a chosen scene's after it. In the chat
+beside the studio, the mode's (prompts/<mode>.txt) holds what every group
+shares, with each group's key rules in short for a message sent with no scene,
+and each group's (prompts/<group>.txt) holds the rest. A home mode is one
+group, so its prompt is three joined here, as WorkBuddy joins two: the chat's
+mode prompt, the home's own (prompts/home.txt) and the group's. Its scenes add
+none. Each joined prompt must fit PROMPT_LIMIT.
 
 From host.buddy_app.source (base/buddy-app/):
   locales/<locale>.json   every text but the description, which is config's
-  prompts/                <mode>.txt and <group>.txt
-  assets/                 capsule-<group>-<scene>.svg; the mode takes the app's icon
+  prompts/                <mode>.txt, home.txt and <group>.txt
+  assets/                 capsule-<group>-<scene>.svg and mode-<group>.svg;
+                          the chat's mode takes the app's icon
   shell/                  the studio page, as workbench/studio/
-The locale keys, icon names and prompt files follow the ids in conversation,
-and each must exist and be used: the exporter refuses a missing or a stray one.
+The locale keys, icon names and prompt files follow the ids in conversation
+and new_task, and each must exist and be used: the exporter refuses a missing
+or a stray one.
 """
 
 import json
@@ -48,8 +54,14 @@ BRIDGE = '<script src="https://www.workbuddy.cn/wb.js"></script>'
 BRIDGE_ORIGIN = "https://www.workbuddy.cn"
 CSP = {"script_domains": "scriptDomains", "frame_domains": "frameDomains",
        "resource_domains": "resourceDomains", "connect_domains": "connectDomains"}
-# The one tab: the studio page with its shell.
-STUDIO_TAB = "studio"
+# The tabs: WorkBuddy's chat home, and the studio page with its shell.
+HOME_TAB, STUDIO_TAB = "home", "studio"
+# What the home adds to the agent's instructions, between the chat's mode's
+# prompt and a group's, and the joined prompt the extension holds per home mode.
+HOME_PROMPT = f"prompts/{HOME_TAB}.txt"
+HOME_MODE_PROMPT = "prompts/home-{mode}.txt"
+# The id of the home's one group of guide cards, which WorkBuddy does not show.
+GUIDES = "start"
 STUDIO = "workbench/studio"
 # The page main.js frames, which loads the studio UI.
 STUDIO_UI_PAGE = "app.html"
@@ -91,11 +103,13 @@ def export(config, sources):
     root = f"extensions/{extension_id}"
     logo = "logo" + PurePosixPath(config["assets"]["icon"]).suffix
     chat, keys, assets, prompts = _conversation(app["conversation"], logo)
-    nls = _nls(config, app, files, ["tab.studio", *keys])
+    home, home_keys, home_assets, home_prompts = _home(app_id, app, extension_id, chat, logo)
+    assets |= home_assets
+    nls = _nls(config, app, files, [*home_keys, "tab.studio", *keys])
     csp = _csp(app, files)
     out = {
         "buddy-app.json": _json(_buddy(config)),
-        f"{root}/extension.json": _json(_extension(config, app, extension_id, logo, chat, csp)),
+        f"{root}/extension.json": _json(_extension(config, app, extension_id, logo, home, chat, csp)),
         f"{root}/distribution.request.json": _json({
             "grantedPermissions": app["permissions"],
             "grantedResources": {"connectors": [key]},
@@ -107,10 +121,10 @@ def export(config, sources):
     if f"assets/{logo}" in files:
         raise ValueError(f"base/{app['source']}/assets/{logo} would replace the app's icon (assets.icon)")
     _check_used(app, files, "assets/", assets)
-    _check_used(app, files, "prompts/", prompts)
+    _check_used(app, files, "prompts/", prompts | {HOME_PROMPT})
     for path in sorted(assets | prompts):
         out[f"{root}/{path}"] = files[path]
-    texts = {path: _js_trim(files[path].decode()) for path in prompts}
+    texts = {path: _js_trim(files[path].decode()) for path in prompts | {HOME_PROMPT}}
     empty = sorted(path for path, text in texts.items() if not text)
     if empty:
         raise ValueError(f"base/{app['source']}/{empty[0]} is empty")
@@ -121,6 +135,19 @@ def export(config, sources):
             raise ValueError(f"base/{app['source']}/{mode_prompt} and {path} hold {length} characters together,"
                              f" more than {PROMPT_LIMIT} (UTF-16 code units, as WorkBuddy counts the mode's prompt"
                              " and a scene's joined)")
+    # A home mode's prompt, joined here as WorkBuddy joins a mode's and a scene's.
+    for joined, group_prompt in sorted(home_prompts.items()):
+        if joined in files:
+            raise ValueError(f"base/{app['source']}/{joined} has the name of the prompt the exporter joins for a"
+                             " home mode")
+        parts = [mode_prompt, HOME_PROMPT, group_prompt]
+        text = PROMPT_JOIN.join(texts[path] for path in parts)
+        length = _utf16_length(text)
+        if length > PROMPT_LIMIT:
+            raise ValueError(f"base/{app['source']}/{', '.join(parts)} hold {length} characters joined for {joined},"
+                             f" more than {PROMPT_LIMIT} (UTF-16 code units, as WorkBuddy counts a home mode's"
+                             " prompt)")
+        out[f"{root}/{joined}"] = (text + "\n").encode()
     pages = {path[len("shell/"):]: data for path, data in files.items() if path.startswith("shell/")}
     if "index.html" not in pages:
         raise ValueError(f"base/{app['source']}/shell/ has no index.html, the studio tab's page")
@@ -148,7 +175,7 @@ def _buddy(config):
     }
 
 
-def _extension(config, app, extension_id, logo, chat, csp):
+def _extension(config, app, extension_id, logo, home, chat, csp):
     key = config["mcp"]["server_key"]
     studio = {"id": STUDIO_TAB, "name": "%tab.studio%", "closable": False, "url": f"./{STUDIO}/index.html"}
     return {
@@ -163,14 +190,14 @@ def _extension(config, app, extension_id, logo, chat, csp):
                 "id": f"{extension_id}.app",
                 "name": config["display_name"]["zh"],
                 "icon": f"./assets/{logo}",
-                "defaultTabId": STUDIO_TAB,
+                "defaultTabId": app["default_tab"],
                 "when": f"buddyApp.loaded.{config['id']}",
                 "companionChat": {
                     "enabled": app["companion_chat"]["enabled"],
                     "defaultOpen": app["companion_chat"]["default_open"],
                 },
                 "conversation": chat,
-                "tabs": [studio],
+                "tabs": [home, studio],
             }]
         },
         "customFields": {"buddyApp": {"appId": config["id"]}},
@@ -181,6 +208,8 @@ def _conversation(conversation, logo):
     """The companion chat's one work mode with every scene, and the locale keys, icons and prompt files they name."""
     mode = conversation["mode"]
     prompt = f"prompts/{mode}.txt"
+    if prompt == HOME_PROMPT:
+        raise ValueError(f"host.buddy_app.conversation.mode: {mode!r} would take the home's {HOME_PROMPT}")
     keys, assets, prompts, scenes = [f"home.modes.{mode}.title"], set(), {prompt}, []
     for scene_id, templates in conversation["scenes"].items():
         group, _, scene = scene_id.partition(".")
@@ -190,6 +219,9 @@ def _conversation(conversation, logo):
             raise ValueError(f"host.buddy_app.conversation.scenes: {scene_id!r} is in a group named as the mode,"
                              f" whose {prompt} every message already takes")
         capsule, group_prompt = f"assets/capsule-{group}-{scene}.svg", f"prompts/{group}.txt"
+        if group_prompt == HOME_PROMPT:
+            raise ValueError(f"host.buddy_app.conversation.scenes: {scene_id!r} is in a group whose prompt would be"
+                             f" the home's {HOME_PROMPT}")
         assets.add(capsule)
         prompts.add(group_prompt)
         prefix = f"home.scenes.{scene_id}"
@@ -214,6 +246,84 @@ def _conversation(conversation, logo):
         "scenes": scenes,
     }]}}
     return chat, keys, assets, prompts
+
+def _home(app_id, app, extension_id, chat, logo):
+    """WorkBuddy's chat home: a work mode per group of the chat's scenes, the templates offered before a scene is
+    chosen and the guide cards. With the locale keys and icons it names, and per home mode, the joined prompt it
+    names and the group's prompt it is joined from."""
+    new_task, scenes = app["new_task"], chat["modes"]["items"][0]["scenes"]
+    keys = ["tab.newTask", "home.header.title", "home.chatInput.placeholder"]
+    groups = {}
+    for scene in scenes:
+        groups.setdefault(scene["id"].partition(".")[0], []).append(scene)
+    modes, assets, prompts = [], set(), {}
+    for mode in new_task["modes"]:
+        if mode not in groups:
+            raise ValueError(f"host.buddy_app.new_task.modes: {mode!r} is no group of conversation.scenes")
+        icon, prompt = f"assets/mode-{mode}.svg", HOME_MODE_PROMPT.format(mode=mode)
+        assets.add(icon)
+        prompts[prompt] = f"prompts/{mode}.txt"
+        keys.append(f"home.modes.{mode}.title")
+        modes.append({
+            "id": mode,
+            "title": f"%home.modes.{mode}.title%",
+            "icon": f"./{icon}",
+            "systemPromptAppendFile": f"./{prompt}",
+            # The mode's prompt holds the group's: a scene adds nothing more.
+            "scenes": [{k: v for k, v in scene.items() if k != "systemPromptAppendFile"} for scene in groups[mode]],
+        })
+    left_out = sorted(set(groups) - set(new_task["modes"]))
+    if left_out:
+        raise ValueError(f"host.buddy_app.new_task.modes leaves out the scenes of {', '.join(left_out)}")
+    if new_task["default_mode"] not in new_task["modes"]:
+        raise ValueError(f"host.buddy_app.new_task.default_mode {new_task['default_mode']!r} is not one of its modes")
+    by_id = {scene["id"]: scene for scene in scenes}
+    templates = []
+    for template_id in new_task["templates"]:
+        scene_id, _, template = template_id.rpartition(".")
+        found = [t for t in by_id.get(scene_id, {}).get("templates", []) if t["id"] == template]
+        if not found:
+            raise ValueError(f"host.buddy_app.new_task.templates: {template_id!r} is no <scene>.<template> of"
+                             " conversation.scenes")
+        templates.append({"id": template_id, "title": found[0]["title"], "prompt": found[0]["prompt"]})
+    names = [guide["id"] for guide in new_task["guides"]]
+    twice = sorted({name for name in names if names.count(name) > 1})
+    if twice:
+        raise ValueError(f"host.buddy_app.new_task.guides: two guides are named {twice[0]!r}")
+    guides, shipped = [], {f"assets/{logo}"} | assets | {scene["icon"].removeprefix("./") for scene in scenes}
+    for guide in new_task["guides"]:
+        if ("mode" in guide) == ("tab" in guide):
+            raise ValueError(f"host.buddy_app.new_task.guides: {guide['id']!r} needs a mode or a tab to go to, one of"
+                             " the two")
+        if "mode" in guide and guide["mode"] not in new_task["modes"]:
+            raise ValueError(f"host.buddy_app.new_task.guides: {guide['id']!r} goes to {guide['mode']!r}, no home mode")
+        if "tab" in guide and guide["tab"] not in (HOME_TAB, STUDIO_TAB):
+            raise ValueError(f"host.buddy_app.new_task.guides: {guide['id']!r} goes to {guide['tab']!r}, no tab")
+        if f"assets/{guide['icon']}" not in shipped:
+            raise ValueError(f"host.buddy_app.new_task.guides: {guide['id']!r} shows {guide['icon']!r}, which the"
+                             " package does not hold in assets/")
+        prefix = f"home.guides.{guide['id']}"
+        keys += [f"{prefix}.title", f"{prefix}.description"]
+        guides.append({
+            "title": f"%{prefix}.title%",
+            "description": f"%{prefix}.description%",
+            "target": f"mode:{guide['mode']}" if "mode" in guide else f"browserApp:{extension_id}.app/{guide['tab']}",
+            "icon": f"./assets/{guide['icon']}",
+        })
+    tab = {
+        "id": HOME_TAB,
+        "name": "%tab.newTask%",
+        "url": f"/home/{app_id}",
+        "newTask": {
+            "title": "%home.header.title%",
+            "placeholder": "%home.chatInput.placeholder%",
+            "defaultModeId": new_task["default_mode"],
+            "templates": templates,
+            "workModes": modes,
+            "onboarding": [{"id": GUIDES, "guides": guides}],
+        },
+    }
+    return tab, keys, assets, prompts
 
 
 def _nls(config, app, files, keys):
