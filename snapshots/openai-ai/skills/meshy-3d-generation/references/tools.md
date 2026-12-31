@@ -117,7 +117,9 @@ tools above, they do not check, repair or separate colors either. Those are CLI 
 For a session with no terminal, where the host lists `check_printability`. The order matters: a
 repair removes the texture, and a resized model can no longer be checked. The printer decides
 too, which the print skill's table leaves out: a resin or full-color printer takes neither the
-repair in step 3 nor the 3MF in step 6.
+repair in step 3 nor the 3MF in step 6. A printer that prints one color, as a resin or a
+single-material FDM one does, makes no color print: say so before the first create, and offer a
+one-color print, planned and quoted as one.
 
 1. **The plain model.** Create a new one untextured (`should_texture: false`, or
    `text_to_3d_preview`), also for a color print. A model the user already has goes on from its task

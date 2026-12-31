@@ -246,6 +246,9 @@ class ShippedSkillsTest(unittest.TestCase):
             tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
             with self.subTest(skill=name):
                 self.assertIn("a resin or full-color printer takes neither the repair in step 3 nor the 3MF in step 6", tools_md)
+                self.assertIn("A printer that prints one color, as a resin or a single-material FDM one does, makes "
+                              "no color print: say so before the first create, and offer a one-color print, planned "
+                              "and quoted as one", tools_md)
                 self.assertIn("A printer the user has not named counts as FDM, and for a color print as a "
                               "multi-material one", tools_md)
                 self.assertIn("For a resin or full-color printer this check does not hold: say so, do not pay "
