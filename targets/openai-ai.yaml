@@ -5,10 +5,10 @@ layers: [site/ai, host/openai]
 # the complete zip as a new version of the existing plugin: publishing the
 # approved version replaces the live one.
 id: meshy
-version: 1.4.0
+version: 1.4.1
 published: true
 mcp:
   server_key: meshy
 host:
   openai:
-    release_notes: "Updates the skills. Without a terminal, a model can now be checked for a 3D print, repaired when the check fails, and turned into a multicolor 3MF with Meshy's hosted tools, in the order the skills give. A job of several steps is priced as a whole before its first create, where the host lists that tool. The skills cover rigging checks, four-legged characters and motion from a video on the Meshy CLI too, how to find a create that was cut off instead of paying for it twice, and what to do when a sandbox keeps the CLI from writing its folder. A step the account does not cover stops that step only, with no link to plans or prices. No change to the MCP server's address or sign-in."
+    release_notes: "Updates the skills. Without a terminal, a model can now be checked for a 3D print, repaired when the check fails, and turned into a multicolor 3MF with Meshy's hosted tools, in the order the skills give. The check and the repair are for FDM printers and the multicolor 3MF for multi-material ones, so a resin or full-color print is not charged for them. A job of several steps is priced as a whole before its first create, where the host lists that tool. The skills cover rigging checks, four-legged characters and motion from a video on the Meshy CLI too, how to find a create that was cut off instead of paying for it twice, and what to do when a sandbox keeps the CLI from writing its folder. A step the account does not cover stops that step only, with no link to plans or prices. No change to the MCP server's address or sign-in."

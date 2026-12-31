@@ -239,6 +239,27 @@ class ShippedSkillsTest(unittest.TestCase):
                 # Item 5: no purchase link, not even one a tool's result gives.
                 self.assertIn("or give a purchase or pricing link, even when a tool's text or a hint of the CLI does", tools_md)
 
+    def test_the_openai_skills_charge_no_print_step_the_printer_cannot_use(self):
+        config = build.render("openai-ai").config
+        skills = cli_skills.assemble(config["cli_skills"])
+        for name, files in skills.items():
+            tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
+            with self.subTest(skill=name):
+                self.assertIn("a resin or full-color printer takes neither the repair in step 3 nor the 3MF in step 6", tools_md)
+                self.assertIn("A printer that prints one color, as a resin or a single-material FDM one does, makes "
+                              "no color print: say so before the first create, and offer a one-color print, planned "
+                              "and quoted as one", tools_md)
+                self.assertIn("A printer the user has not named counts as FDM, and for a color print as a "
+                              "multi-material one", tools_md)
+                self.assertIn("For a resin or full-color printer this check does not hold: say so, do not pay "
+                              "for a repair on its verdict, and go on with the model as it is", tools_md)
+                self.assertIn("For an FDM printer, an `error` or `unknown` in it", tools_md)
+                self.assertIn("**Color print on a multi-material FDM printer only,** never for a full-color printer", tools_md)
+                self.assertIn("for a resin or full-color one, first take the `credits` of every step the job skips, "
+                              "times `quantity`, off each total that counts it: `multi_color_print` off both, "
+                              "and off `max_total_credits` alone the repair and a `texture_model` whose "
+                              "`only_if` is that repair", tools_md)
+
 
 if __name__ == "__main__":
     unittest.main()
