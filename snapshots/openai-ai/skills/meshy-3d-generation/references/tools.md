@@ -125,8 +125,9 @@ repair in step 3 nor the 3MF in step 6.
 2. **Check it** with `check_printability`. When the user gave a print size, or the job assumes one,
    pass it as `print_height` or `print_longest_side`, in meters: the walls are judged at that size
    for an FDM printer, and at 150 mm tall without one. It scales nothing. A printer the
-   user has not named counts as FDM. For a resin or full-color printer this check does not hold:
-   say so, and do not pay for a repair on its verdict. A check for one is a CLI step.
+   user has not named counts as FDM, and for a color print as a multi-material one. For a resin
+   or full-color printer this check does not hold: say so, do not pay for a repair on its
+   verdict, and go on with the model as it is. A check for one is a CLI step.
 3. **Read the verdict** in `get_task`'s `printability`. `healthy` or `warning`: go on with the model
    as it is, and pass on that there was a warning. For an FDM printer, an `error` or `unknown` in it, also for the thin
    walls alone: `repair_printability` on the model, not on the check, with the same size; then check
@@ -176,8 +177,9 @@ them. For a lower level or another budget of such a model, offer one of these wi
 - Where `plan_job` is listed, it prices a job of several steps. When its `status` is `ok` or
   `over_budget`, quote its `total_credits`, and `max_total_credits` as the most it can cost, with
   every step that has an `only_if`, such as a print repair. It does not know the printer: for a
-  resin or full-color one, first take the `credits` of the repair and of `multi_color_print`, times
-  `quantity`, off each total that counts them: the repair is in `max_total_credits` alone.
+  resin or full-color one, first take the `credits` of every step the job skips, times `quantity`,
+  off each total that counts it: `multi_color_print` off both, and off `max_total_credits` alone
+  the repair and a `texture_model` whose `only_if` is that repair.
   `not_possible` has no price: its zeros do
   not mean free, so give its reason instead. For `needs_purpose`, settle what the model is for, or
   quote each of its `options`.

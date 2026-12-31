@@ -246,12 +246,16 @@ class ShippedSkillsTest(unittest.TestCase):
             tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
             with self.subTest(skill=name):
                 self.assertIn("a resin or full-color printer takes neither the repair in step 3 nor the 3MF in step 6", tools_md)
-                self.assertIn("For a resin or full-color printer this check does not hold: say so, "
-                              "and do not pay for a repair on its verdict", tools_md)
+                self.assertIn("A printer the user has not named counts as FDM, and for a color print as a "
+                              "multi-material one", tools_md)
+                self.assertIn("For a resin or full-color printer this check does not hold: say so, do not pay "
+                              "for a repair on its verdict, and go on with the model as it is", tools_md)
                 self.assertIn("For an FDM printer, an `error` or `unknown` in it", tools_md)
                 self.assertIn("**Color print on a multi-material FDM printer only,** never for a full-color printer", tools_md)
-                self.assertIn("take the `credits` of the repair and of `multi_color_print`, times `quantity`, "
-                              "off each total that counts them", tools_md)
+                self.assertIn("for a resin or full-color one, first take the `credits` of every step the job skips, "
+                              "times `quantity`, off each total that counts it: `multi_color_print` off both, "
+                              "and off `max_total_credits` alone the repair and a `texture_model` whose "
+                              "`only_if` is that repair", tools_md)
 
 
 if __name__ == "__main__":
