@@ -344,8 +344,9 @@ class TargetsTest(unittest.TestCase):
                 group = rules.setdefault(line[2:].split("（")[0], [])
             elif line.startswith("  - "):
                 group.append(line)
-        self.assertEqual(list(rules), ["游戏资产", "3D 打印", "商品建模"])
-        self.assertEqual([name for name, lines in rules.items() if len(lines) < 3], [])
+        least = {"游戏资产": 4, "3D 打印": 4, "商品建模": 3}
+        self.assertEqual(list(rules), list(least))
+        self.assertEqual([name for name, lines in rules.items() if len(lines) < least[name]], [])
         shared = {line for line in prompt("meshy").splitlines() if line.strip()}
         for group, headings in {
                 "game": ["角色定位", "工具与流程", "参数默认值", "绑骨的前提", "免费账户的限制（补充）"],
