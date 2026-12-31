@@ -31,8 +31,9 @@ skill:
   # The build stops when the skill names a tool or parameter this list lacks.
   hosted_tools:
     list: hosted-tools/mcp.meshy.ai.json
-    # Named in the skill but neither a tool nor a parameter: fields of tool results.
-    other_words: [texturable, upload_id]
+    # Named in the skill but neither a tool nor a parameter: fields and values of
+    # tool results.
+    other_words: [texturable, upload_id, total_credits, max_total_credits, not_possible, needs_purpose]
 
 mcp:
   transport: streamable-http
