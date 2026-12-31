@@ -44,8 +44,8 @@ CONVERSATION_REQUIRED = {"mode": {"modeId"}, "scene": {"id", "title"}, "template
 
 
 # The fields of WorkBuddy's chat home (a tab's newTask) that the app toolkit's
-# docs list (configuration.md, developer-guide.md 8.5), with
-# systemPromptAppendFile, which the toolkit writes for a mode's prompt file.
+# docs list, with systemPromptAppendFile, which the toolkit writes for a mode's
+# prompt file.
 NEW_TASK_FIELDS = {
     "newTask": {"title", "placeholder", "defaultModeId", "templates", "workModes", "inspirations", "onboarding"},
     "mode": {"id", "title", "scope", "icon", "order", "when", "systemPromptAppend", "systemPromptAppendFile",

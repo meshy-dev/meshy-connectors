@@ -247,6 +247,7 @@ def _conversation(conversation, logo):
     }]}}
     return chat, keys, assets, prompts
 
+
 def _home(app_id, app, extension_id, chat, logo):
     """WorkBuddy's chat home: a work mode per group of the chat's scenes, the templates offered before a scene is
     chosen and the guide cards. With the locale keys and icons it names, and per home mode, the joined prompt it
