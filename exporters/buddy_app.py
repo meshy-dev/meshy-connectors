@@ -59,6 +59,11 @@ STUDIO_UI_PAGE = "app.html"
 # joins them with PROMPT_JOIN, and cuts what is past the limit.
 PROMPT_LIMIT = 16_000
 PROMPT_JOIN = "\n\n"
+# The white space JavaScript's String.prototype.trim() takes off, ECMAScript's
+# WhiteSpace and LineTerminator, as WorkBuddy trims a prompt. It is not
+# str.strip()'s: it takes U+FEFF, and leaves U+001C-U+001F and U+0085.
+JS_WHITE_SPACE = ("\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+                  "\u2028\u2029\u202f\u205f\u3000\ufeff")
 # Elements whose scripts a browser that runs scripts never starts.
 INERT = {"template", "noscript"}
 DESCRIPTION_KEY = "app.description"
@@ -105,7 +110,7 @@ def export(config, sources):
     _check_used(app, files, "prompts/", prompts)
     for path in sorted(assets | prompts):
         out[f"{root}/{path}"] = files[path]
-    texts = {path: files[path].decode().strip() for path in prompts}
+    texts = {path: _js_trim(files[path].decode()) for path in prompts}
     empty = sorted(path for path, text in texts.items() if not text)
     if empty:
         raise ValueError(f"base/{app['source']}/{empty[0]} is empty")
@@ -295,6 +300,11 @@ def _with_bridge(name, data):
     if text.count("<head>") != 1:
         raise ValueError(f"shell/{name} needs one <head> to load wb.js in")
     return text.replace("<head>", "<head>" + BRIDGE).encode()
+
+
+def _js_trim(text):
+    """`text` as JavaScript's trim() leaves it."""
+    return text.strip(JS_WHITE_SPACE)
 
 
 def _utf16_length(text):

@@ -945,6 +945,13 @@ class BuddyAppExporterTest(unittest.TestCase):
                                     "prompts/g.txt": ("字" * 7_999).encode()})),
             "prompts/m.txt and prompts/g.txt hold 16003 characters together(?# one file alone is over)": (
                 None, self.files(**{"prompts/m.txt": ("字" * 16_000).encode(), "prompts/g.txt": b"x"})),
+            # JavaScript's trim() leaves U+0085 and U+001F, which str.strip() would take.
+            "prompts/m.txt and prompts/g.txt hold 16001 characters together(?# U+0085 stays)": (
+                None, self.files(**{"prompts/m.txt": ("字" * 8_000 + "\u0085").encode(),
+                                    "prompts/g.txt": ("字" * 7_998).encode()})),
+            "prompts/m.txt and prompts/g.txt hold 16001 characters together(?# U+001F stays)": (
+                None, self.files(**{"prompts/m.txt": ("字" * 8_000).encode(),
+                                    "prompts/g.txt": ("\u001f" + "字" * 7_998).encode()})),
             "has no app.html, the page that loads the studio UI": (None, self.files(**{"shell/app.html": None})),
             "shell/app.html loads host.buddy_app.studio_url in no module script(?# only main.js names it)": (None, self.files(**{
                 "shell/app.html": b"<head></head>", "shell/main.js": self.STUDIO.encode()})),
@@ -968,9 +975,11 @@ class BuddyAppExporterTest(unittest.TestCase):
                 self.export(config, files)
 
     def test_the_mode_s_and_a_scene_s_prompt_may_fill_the_limit_together(self):
-        # WorkBuddy trims each before it joins them, so white space at their ends does not count.
+        # WorkBuddy trims each before it joins them, so white space at their ends does not count: what
+        # JavaScript's trim() takes, U+FEFF among it, which str.strip() would leave.
         for mode, scene in [("字" * 8_000, "字" * 7_998), ("字" * 7_998 + "😀", "字" * 7_998),
-                            ("字" * 8_000 + "\n\n", "\n " + "字" * 7_998 + "\n")]:
+                            ("字" * 8_000 + "\n\n", "\n " + "字" * 7_998 + "\n"),
+                            ("\ufeff" + "字" * 8_000 + "\u3000", "\u2028" + "字" * 7_998 + "\ufeff")]:
             with self.subTest(code_points=len(mode) + len(scene)):
                 files = self.export(files=self.files(**{"prompts/m.txt": mode.encode(),
                                                         "prompts/g.txt": scene.encode()}))
