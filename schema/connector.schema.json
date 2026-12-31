@@ -129,13 +129,13 @@
           }
         },
         "buddy_app": {
-          "description": "WorkBuddy's Buddy app (Buddy App 2.0): the app's chat home and studio page, which work through the WorkBuddy connector filed under mcp.server_key. The texts, prompts, icons and pages are files under base/ (source).",
+          "description": "WorkBuddy's Buddy app (Buddy App 2.0): WorkBuddy's chat home with Meshy's work modes, and the studio page with the scene capsules of the chat beside it, which work through the WorkBuddy connector filed under mcp.server_key. The texts, prompts, icons and pages are files under base/ (source).",
           "type": "object",
           "additionalProperties": false,
-          "required": ["source", "language", "default_tab", "companion_chat", "permissions", "new_task", "studio_url", "csp"],
+          "required": ["source", "language", "default_tab", "companion_chat", "permissions", "new_task", "conversation", "studio_url", "csp"],
           "properties": {
             "source": {
-              "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/<mode>.txt, assets/ (mode-<mode>.svg, capsule-<mode>-<scene>.svg) and shell/, the studio page. Variables expand in shell/ only.",
+              "description": "A folder under base/: locales/<locale>.json (every text but the description), prompts/ (<mode>.txt, home.txt and <group>.txt), assets/ (capsule-<group>-<scene>.svg and mode-<group>.svg) and shell/, the studio page. Variables expand in shell/ only.",
               "type": "string"
             },
             "language": {
@@ -164,26 +164,59 @@
               "items": { "type": "string", "pattern": "^[a-z][A-Za-z]*(\\.[a-z][A-Za-z]*)+$" }
             },
             "new_task": {
-              "description": "The chat home: per work mode, its scene capsules, and per scene, its template prompts. Their texts are in the locale files under keys made of these ids.",
+              "description": "WorkBuddy's chat home, the first tab. Each work mode is a group of conversation.scenes, with that group's scenes in the order listed there; every group is a mode. A mode adds conversation.mode's prompt, prompts/home.txt and prompts/<group>.txt, joined, to every message's instructions; its scenes add nothing more. Texts are in the locale files: home.modes.<mode>.title, and for a guide card home.guides.<id>.title and .description.",
               "type": "object",
               "additionalProperties": false,
-              "required": ["default_mode", "modes"],
+              "required": ["default_mode", "modes", "templates", "guides"],
               "properties": {
                 "default_mode": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
                 "modes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+                },
+                "templates": {
+                  "description": "What the home offers before a scene is chosen: templates of conversation.scenes, each <group>.<scene>.<template>.",
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$" }
+                },
+                "guides": {
+                  "description": "The guide cards, at most the three WorkBuddy shows. Each goes to a home mode (mode) or to a tab (tab), one of the two, and shows an icon the package holds in assets/: a capsule's, a mode's or the app's (logo.svg).",
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "icon"],
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                      "mode": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                      "tab": { "enum": ["home", "studio"] },
+                      "icon": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9]+$" }
+                    }
+                  }
+                }
+              }
+            },
+            "conversation": {
+              "description": "What the chat beside the studio page offers while it is empty: one work mode, the only one the chat shows, with every scene capsule in the order listed, and per scene its template prompts. A scene is <group>.<scene>. The mode adds prompts/<mode>.txt to every message's instructions, a scene prompts/<group>.txt. Their texts are in the locale files under keys made of these ids.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "scenes"],
+              "properties": {
+                "mode": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                "scenes": {
                   "type": "object",
                   "minProperties": 1,
-                  "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                  "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$" },
                   "additionalProperties": {
-                    "type": "object",
-                    "minProperties": 1,
-                    "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
-                    "additionalProperties": {
-                      "type": "array",
-                      "minItems": 1,
-                      "uniqueItems": true,
-                      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
-                    }
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
                   }
                 }
               }

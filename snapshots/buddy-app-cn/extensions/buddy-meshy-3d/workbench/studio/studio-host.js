@@ -254,8 +254,11 @@ export class StudioHost {
  * `raw` as the UI reads a tool result. WorkBuddy promises only the raw data
  * the tool returned: a host that hands over the text alone still gives the
  * UI its data, which Meshy's server also writes there as JSON. The server
- * offers every WorkBuddy view the side panel's studio, which has no Home and
- * no composer; this page is the whole studio, so it takes that back.
+ * offers every WorkBuddy view the side panel's studio (panel_studio), which
+ * has no Home and no composer; this page is the whole studio, as in ChatGPT,
+ * so it takes that back. Laid out full screen, the studio then keeps its last
+ * 150px free for a composer, which shell.css hangs below the tab: the two go
+ * together, and neither is right without the other.
  *
  * @param {unknown} raw
  * @returns {Record<string, unknown>}

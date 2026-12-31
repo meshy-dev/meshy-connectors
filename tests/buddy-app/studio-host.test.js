@@ -194,6 +194,25 @@ describe("StudioHost", () => {
     ]);
   });
 
+  it("opens on the server's features but not the side panel's studio", async () => {
+    const meta = {
+      "ai.meshy/ui": { upload: true, panel_studio: true },
+      "example/other": { kept: true },
+    };
+    const { host, posted } = setup(async () => ({
+      structuredContent: {},
+      _meta: meta,
+    }));
+    await host.receive(initialized);
+    assert.equal(posted.length, 1);
+    assert.equal(posted[0].method, "ui/notifications/tool-result");
+    assert.deepEqual(posted[0].params._meta, {
+      "ai.meshy/ui": { upload: true, panel_studio: false },
+      "example/other": { kept: true },
+    });
+    assert.equal(meta["ai.meshy/ui"].panel_studio, true);
+  });
+
   it("passes a refused call on with the host's message", async () => {
     const { posted, request } = setup(async () => {
       throw new Error("denied");
