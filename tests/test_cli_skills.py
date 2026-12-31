@@ -239,6 +239,20 @@ class ShippedSkillsTest(unittest.TestCase):
                 # Item 5: no purchase link, not even one a tool's result gives.
                 self.assertIn("or give a purchase or pricing link, even when a tool's text or a hint of the CLI does", tools_md)
 
+    def test_the_openai_skills_charge_no_print_step_the_printer_cannot_use(self):
+        config = build.render("openai-ai").config
+        skills = cli_skills.assemble(config["cli_skills"])
+        for name, files in skills.items():
+            tools_md = re.sub(r"\s+", " ", files["references/tools.md"].decode())
+            with self.subTest(skill=name):
+                self.assertIn("a resin or full-color printer takes neither the repair in step 3 nor the 3MF in step 6", tools_md)
+                self.assertIn("For a resin or full-color printer this check does not hold: say so, "
+                              "and do not pay for a repair on its verdict", tools_md)
+                self.assertIn("For an FDM printer, an `error` or `unknown` in it", tools_md)
+                self.assertIn("**Color print on a multi-material FDM printer only,** never for a full-color printer", tools_md)
+                self.assertIn("take the `credits` of the repair and of `multi_color_print`, times `quantity`, "
+                              "off each total that counts them", tools_md)
+
 
 if __name__ == "__main__":
     unittest.main()

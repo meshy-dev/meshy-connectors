@@ -115,17 +115,20 @@ tools above, they do not check, repair or separate colors either. Those are CLI 
 ### A model to print
 
 For a session with no terminal, where the host lists `check_printability`. The order matters: a
-repair removes the texture, and a resized model can no longer be checked.
+repair removes the texture, and a resized model can no longer be checked. The printer decides
+too, which the print skill's table leaves out: a resin or full-color printer takes neither the
+repair in step 3 nor the 3MF in step 6.
 
 1. **The plain model.** Create a new one untextured (`should_texture: false`, or
    `text_to_3d_preview`), also for a color print. A model the user already has goes on from its task
    ID, textured or not.
 2. **Check it** with `check_printability`. When the user gave a print size, or the job assumes one,
    pass it as `print_height` or `print_longest_side`, in meters: the walls are judged at that size
-   for an FDM printer, and at 150 mm tall without one. It scales nothing. A check for a resin or
-   full-color printer is a CLI step.
+   for an FDM printer, and at 150 mm tall without one. It scales nothing. A printer the
+   user has not named counts as FDM. For a resin or full-color printer this check does not hold:
+   say so, and do not pay for a repair on its verdict. A check for one is a CLI step.
 3. **Read the verdict** in `get_task`'s `printability`. `healthy` or `warning`: go on with the model
-   as it is, and pass on that there was a warning. An `error` or `unknown` in it, also for the thin
+   as it is, and pass on that there was a warning. For an FDM printer, an `error` or `unknown` in it, also for the thin
    walls alone: `repair_printability` on the model, not on the check, with the same size; then check
    the repaired model, which is free. Go on with it only when it is `healthy` or `warning`. When it
    still says `error` or `unknown`, stop: report it, start no other paid step unless the user asks for
@@ -134,9 +137,11 @@ repair removes the texture, and a resized model can no longer be checked.
 4. **Color print only:** `texture_model` on that model when it has no texture, as a new or a repaired
    one has not. A model that still has its texture skips this step: the tool refuses it.
 5. **Size:** `resize_model` on that model, when there is a print size.
-6. **Color print only:** `multi_color_print` on the last model. It makes 4 colors; another number of
+6. **Color print on a multi-material FDM printer only,** never for a full-color printer:
+   `multi_color_print` on the last model. It makes 4 colors; another number of
    colors, a flat color style, or a printer brand's preset is a CLI step.
-7. **Download** the last model: STL for one color, 3MF for the color print.
+7. **Download** the last model: STL for one color, 3MF when step 6 separated the colors. For a
+   full-color printer, a format that keeps the texture and that the printer's software takes.
 
 A model made on the Meshy website can be checked, but `repair_printability`, `resize_model` and
 `multi_color_print` refuse it. When the check itself refuses a model, such as an older or a resized
@@ -170,7 +175,10 @@ them. For a lower level or another budget of such a model, offer one of these wi
   estimate, and never work a cost out of two balances: other tasks and refunds change them too.
 - Where `plan_job` is listed, it prices a job of several steps. When its `status` is `ok` or
   `over_budget`, quote its `total_credits`, and `max_total_credits` as the most it can cost, with
-  every step that has an `only_if`, such as a print repair. `not_possible` has no price: its zeros do
+  every step that has an `only_if`, such as a print repair. It does not know the printer: for a
+  resin or full-color one, first take the `credits` of the repair and of `multi_color_print`, times
+  `quantity`, off each total that counts them: the repair is in `max_total_credits` alone.
+  `not_possible` has no price: its zeros do
   not mean free, so give its reason instead. For `needs_purpose`, settle what the model is for, or
   quote each of its `options`.
 - When the balance is below the price, say so and do not start.

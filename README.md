@@ -32,7 +32,7 @@ A target lists its layers, which apply in site, host, env order, one of each at 
 | `workbuddy-cn` | site/cn, host/workbuddy | `mcp.meshy.cn` | 0.1.8 | yes |
 | `workbuddy-ai-staging` | site/ai, host/workbuddy, env/staging | `mcp.staging.meshy.ai` | 0.1.7 | no, test only |
 | `minimax-ai` | site/ai, host/minimax | `mcp.meshy.ai` | 0.1.7 | no, waiting for MiniMax |
-| `openai-ai` | site/ai, host/openai | `mcp.meshy.ai` | 1.4.0 | yes |
+| `openai-ai` | site/ai, host/openai | `mcp.meshy.ai` | 1.4.1 | yes |
 | `kimi-cn` | site/cn, host/kimi | `mcp.meshy.cn` | 0.1.5 | no, in testing |
 | `kimi-ai` | site/ai, host/kimi | `mcp.meshy.ai` | 0.1.5 | no, in testing |
 
