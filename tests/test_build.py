@@ -373,10 +373,17 @@ class TargetsTest(unittest.TestCase):
             return rendered.files[f"{root}/prompts/{name}.txt"].decode()
 
         sections = prompt_sections(prompt("meshy"))
-        general, free, routing = "通用规则", "免费账户的限制（遇到时如实解释，不要绕过）", "按用户要做的事分流"
-        self.assertEqual(list(sections), [general, free, routing])
-        self.assertGreaterEqual(len([line for line in sections[general] if line.startswith("- ")]), 7)
-        self.assertGreaterEqual(len([line for line in sections[free] if line.startswith("- ")]), 4)
+        general, plan, routing = "通用规则", "套餐和下载（遇到时如实解释，不要绕过）", "按用户要做的事分流"
+        self.assertEqual(list(sections), [general, plan, routing])
+        self.assertGreaterEqual(len([line for line in sections[general] if line.startswith("- ")]), 9)
+        self.assertGreaterEqual(len([line for line in sections[plan] if line.startswith("- ")]), 4)
+        # The Meshy server's rules come first: the general rules open by saying so, and ask what the model is for in
+        # one question, never for a setting, as the server's instructions do, in case WorkBuddy does not give its
+        # model the server's instructions. No prompt names a model the server no longer offers.
+        first = next(line for line in sections[general] if line.startswith("- "))
+        self.assertTrue(first.startswith("- Meshy 服务给的工具说明和服务器说明优先"))
+        self.assertEqual(len([line for line in sections[general] if "只用一句话问用途" in line
+                              and "从不问模型、面数或其他设置" in line]), 1)
         rules = {}
         for line in sections[routing]:
             if line.startswith("- "):
@@ -389,12 +396,14 @@ class TargetsTest(unittest.TestCase):
         self.assertEqual([name for name, lines in rules.items() if len(lines) < least[name]], [])
         shared = {line for line in prompt("meshy").splitlines() if line.strip()}
         for group, headings in {
-                "game": ["角色定位", "工具与流程", "参数默认值", "绑骨的前提", "免费账户的限制（补充）"],
-                "print": ["角色定位", "工具与流程", "参数默认值", "不提供的能力", "免费账户的限制（补充）"],
+                "game": ["角色定位", "工具与流程", "生成要点", "绑骨的前提"],
+                "print": ["角色定位", "工具与流程", "尺寸和格式", "不提供的能力"],
                 "product": ["角色定位", "工具与流程", "注意事项"]}.items():
             with self.subTest(prompt=group):
                 self.assertEqual(list(prompt_sections(prompt(group))), headings)
                 self.assertEqual([line for line in prompt(group).splitlines() if line in shared], [])
+                self.assertNotIn("meshy-6-lite", prompt(group))
+        self.assertNotIn("meshy-6-lite", prompt("meshy"))
         # Every text the extension names is in every text file.
         keys = set(re.findall(r'"%([^%"]+)%"', text))
         for name in ("extension.nls.json", "extension.nls.zh-cn.json", "extension.nls.en.json"):
