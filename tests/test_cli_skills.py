@@ -228,7 +228,11 @@ class ShippedSkillsTest(unittest.TestCase):
                 self.assertIn("do not silently drop `include_fingers`", tools_md)
                 # Item 3: do not claim fresh generation produces another LOD level of an existing model.
                 self.assertNotIn("only a new generation with its own `target_polycount` gives another level", tools_md)
-                self.assertIn("Each is a new model, not the same mesh with fewer faces: say so", tools_md)
+                self.assertNotIn("make each level with a create of its own", tools_md)
+                self.assertNotIn("never generate it again, unless", tools_md)
+                self.assertIn("never generate it again as an LOD", tools_md)
+                self.assertIn("makes a different asset, not an LOD of this model", tools_md)
+                self.assertIn("start it only when the user explicitly agrees", tools_md)
                 # Item 4: preserve existing character size unless height change is requested.
                 self.assertNotIn("Do so although the parameter's description says to leave it out", tools_md)
                 self.assertIn("Leave `height_meters` out when only rigging an existing character", tools_md)

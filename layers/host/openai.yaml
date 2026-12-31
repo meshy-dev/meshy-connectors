@@ -188,6 +188,19 @@ cli_skills:
           fingers or, where `remesh_model` takes the model, to pay for a remesh to triangles first; do
           not silently drop `include_fingers` or spend extra credits without consent.
         - **Skeleton.** When the rig goes
+    # A new generation is another asset, so it is no way to make an LOD.
+    - file: references/tools.md
+      old: "never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |"
+      new: "never generate it again. When the tool refuses the model, see *A model that `remesh_model` refuses*, below |"
+    - file: references/tools.md
+      old: |-
+        - **Otherwise:** make each level with a create of its own, with that level's `target_polycount`.
+          Each is a new model, not the same mesh with fewer faces: say so.
+      new: |-
+        - **Otherwise:** say that simplifying this model is not available here, and never generate it
+          again as an LOD. A create with its own `target_polycount` makes a different asset, not an LOD
+          of this model: offer that only as a separate replacement, with its price, and start it only
+          when the user explicitly agrees.
     # A step on a saved file runs on whatever account the CLI is signed in to.
     - file: references/tools.md
       old: "With no such model to try, ask the user where this one was made."

@@ -70,7 +70,7 @@ tools above, they do not check, repair or separate colors either. Those are CLI 
 | One of their untextured models (`texturable` is true) | `texture_model` with its `task_id` |
 | A new texture for a model that already has one | A CLI step, since `texture_model` refuses it: `retexture create` takes the task ID of a model the tools or the API made, and the saved file of one made on the Meshy website (*Continuing on the CLI*). Where the CLI cannot be had: a model that `text_to_3d_refine` textured still has its untextured `text_to_3d_preview` task, which `texture_model` takes; for any other, save its GLB with `download_model`, which counts as a download, send that file with `create_upload`, and give `texture_model` its `model_upload_id`; when no file can be saved and sent either, say that it is not available here. Note that file-based retexturing (`--model-url`) returns an unrigged mesh without any existing rig or animation clips: if the user needs to keep an existing rig or clips, explain that limitation and ask for approval before spending credits on an unrigged result |
 | A model file on their computer to texture | `create_upload`, then `texture_model` with `model_upload_id` |
-| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |
+| A face budget or LOD levels for a model that exists | `remesh_model` on that model, once per level; never generate it again. When the tool refuses the model, see *A model that `remesh_model` refuses*, below |
 | A size for a model, or a destination that needs a real one | `resize_model` once the model succeeded. It refuses a model made on the Meshy website: resize that one's saved file on the CLI |
 | A real object to make, and no size given | `auto_size: true` on the create, where the tool lists it: Meshy estimates the real height. Report the size as an estimate; when none could be made, the model keeps its generated size |
 | A model to 3D-print, with no terminal | The print tools, in the order of *A model to print*, below |
@@ -152,8 +152,10 @@ them. For a lower level or another budget of such a model, offer one of these wi
 
 - **With a terminal:** remesh its saved GLB on the CLI, `remesh create --model-url` with the file,
   once per level. It stays the same model, though its quads are not kept: a GLB holds triangles.
-- **Otherwise:** make each level with a create of its own, with that level's `target_polycount`.
-  Each is a new model, not the same mesh with fewer faces: say so.
+- **Otherwise:** say that simplifying this model is not available here, and never generate it
+  again as an LOD. A create with its own `target_polycount` makes a different asset, not an LOD
+  of this model: offer that only as a separate replacement, with its price, and start it only
+  when the user explicitly agrees.
 
 ## Credits and consent
 
