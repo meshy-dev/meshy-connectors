@@ -1,29 +1,29 @@
 {
   "repo": "meshy-dev/meshy-3d-agent",
-  "tag": "v1.2.1",
-  "commit": "781d4fb579173cb2c47f136924f0292cfbd10fc1",
+  "tag": "v1.3.0",
+  "commit": "c0d087f9167dcb032f9c33b4b91941ac6b3c351d",
   "paths": [
     "skills/meshy-3d-generation",
     "skills/meshy-3d-printing"
   ],
   "files": {
-    "skills/meshy-3d-generation/SKILL.md": "b217859786197d50df5ab455f7d34c7ada31ddbdbf1b118ddbc0ee8e4cc25e09",
-    "skills/meshy-3d-generation/references/animation.md": "f947ece534691e078b4be0dc396663f44df85dd3430714fc0b6701077c1729cb",
-    "skills/meshy-3d-generation/references/delivery.md": "99d63f7060d2ac4074b7558734df485feb32d8f70dc0d55bbcf5d257c777cff9",
+    "skills/meshy-3d-generation/SKILL.md": "29e11868be37d667ffc9fafb96aec78562b12add8746433180e2ff31e7b08ece",
+    "skills/meshy-3d-generation/references/animation.md": "2efee14af86f776aeebea792ac7ab8421ac0a1162b9547340180d134e803edf1",
+    "skills/meshy-3d-generation/references/delivery.md": "666eef3f815b2468b1f669c300f175fb136ba9aeae685276af5934e8f6bee91c",
     "skills/meshy-3d-generation/references/hosts/deepseek-harness.md": "41ff4fcc681d7e6a123fafb92cf1c0dae5058011681392670081af503b76d716",
-    "skills/meshy-3d-generation/references/pipelines.md": "660e8b8e2620b9a97b72c6754de22ad054fb001d2f142392abf63e0427061798",
-    "skills/meshy-3d-generation/references/setup.md": "566c6fd6a1c254d6a7600596f5255a75815113591e79a1027dd766bcab9d51f3",
-    "skills/meshy-3d-generation/references/tools.md": "0ab5aec5bf04605a9fc97010fbfbba7a7d1e4ce1f1cac152a987114fbc79cfda",
-    "skills/meshy-3d-generation/references/troubleshooting.md": "cbc5cb1f127a063d2c80036e5b8c2546e1bd036fcaf19ac2a7c6ef24edfe0306",
-    "skills/meshy-3d-generation/references/visual-hosts.md": "90438fda2b2050491e645009e0569f96a7317c87f0396d4136c0a73add8d6563",
-    "skills/meshy-3d-printing/SKILL.md": "6076535e56473ea29adf1e87b83dcb4eab7869fa1d0a826734cb36de5e687445",
+    "skills/meshy-3d-generation/references/pipelines.md": "5b65d630aee066c7f16d2c79f06459dd4b9d3ee8514820397027f67441b5e643",
+    "skills/meshy-3d-generation/references/setup.md": "0dbdead644697afd4bb384db5228c1ae306970b861fc58785f0a9d62e6bb5673",
+    "skills/meshy-3d-generation/references/tools.md": "72df3fa09fd61a7c33e3719cb68830a29c9f6e5f7e7a53e48e6a1c99bb0e3538",
+    "skills/meshy-3d-generation/references/troubleshooting.md": "3dcdae911cf1f4d18347224a67fa05559f26110fd2e0f25de4bcb0a6de1ec3a0",
+    "skills/meshy-3d-generation/references/visual-hosts.md": "069411f4dc6b206557f371b2eb46f6e474e825ea874c72e290f8c5a1bbe452c3",
+    "skills/meshy-3d-printing/SKILL.md": "72d00dddeff5bf840e29efaf7cc8723f29182567bd85e560f79da979cc2b34fe",
     "skills/meshy-3d-printing/references/creative-lab.md": "83509f5ff516523c173ffeed125e2d35bd61882c162c1fd3686c595c981ae89e",
-    "skills/meshy-3d-printing/references/delivery.md": "99d63f7060d2ac4074b7558734df485feb32d8f70dc0d55bbcf5d257c777cff9",
+    "skills/meshy-3d-printing/references/delivery.md": "666eef3f815b2468b1f669c300f175fb136ba9aeae685276af5934e8f6bee91c",
     "skills/meshy-3d-printing/references/hosts/deepseek-harness.md": "41ff4fcc681d7e6a123fafb92cf1c0dae5058011681392670081af503b76d716",
-    "skills/meshy-3d-printing/references/printing.md": "9c71842d2391549689710c7e0ac84b80f27c50ed38fdacb836e97f99514b793c",
-    "skills/meshy-3d-printing/references/setup.md": "566c6fd6a1c254d6a7600596f5255a75815113591e79a1027dd766bcab9d51f3",
-    "skills/meshy-3d-printing/references/tools.md": "0ab5aec5bf04605a9fc97010fbfbba7a7d1e4ce1f1cac152a987114fbc79cfda",
-    "skills/meshy-3d-printing/references/troubleshooting.md": "cbc5cb1f127a063d2c80036e5b8c2546e1bd036fcaf19ac2a7c6ef24edfe0306",
-    "skills/meshy-3d-printing/references/visual-hosts.md": "90438fda2b2050491e645009e0569f96a7317c87f0396d4136c0a73add8d6563"
+    "skills/meshy-3d-printing/references/printing.md": "224bae958645e5d368a1450deb7b502a284f2197abcc6d96fd40750d1428e441",
+    "skills/meshy-3d-printing/references/setup.md": "0dbdead644697afd4bb384db5228c1ae306970b861fc58785f0a9d62e6bb5673",
+    "skills/meshy-3d-printing/references/tools.md": "72df3fa09fd61a7c33e3719cb68830a29c9f6e5f7e7a53e48e6a1c99bb0e3538",
+    "skills/meshy-3d-printing/references/troubleshooting.md": "3dcdae911cf1f4d18347224a67fa05559f26110fd2e0f25de4bcb0a6de1ec3a0",
+    "skills/meshy-3d-printing/references/visual-hosts.md": "069411f4dc6b206557f371b2eb46f6e474e825ea874c72e290f8c5a1bbe452c3"
   }
 }

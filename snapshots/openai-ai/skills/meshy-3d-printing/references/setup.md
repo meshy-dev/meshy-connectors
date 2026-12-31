@@ -11,9 +11,9 @@ session.
 
 ## 1. Read the meshy-cli skill
 
-These skills need the CLI at 1.1.1 or a later 1.x, also when the meshy-cli skill is installed
+These skills need the CLI at 1.2.0 or a later 1.x, also when the meshy-cli skill is installed
 with your skills. Run `meshy --version` first, without asking. When there is no `meshy`, or it
-reports a version before 1.1.1 (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
+reports a version before 1.2.0 (a CLI before 1.1.0 also answers `meshy skills` with exit 2,
 `unknown command "skills"`), install 1.2.0 without asking, say so in one line, and check
 the version again:
 
@@ -22,7 +22,7 @@ npm install -g meshy-cli@1.2.0
 ```
 
 Install at most once, and never with `sudo`. When npm cannot write its global folder (`EACCES`,
-`EPERM` or `EROFS`), when `meshy --version` still reports a version before 1.1.1 afterwards, or
+`EPERM` or `EROFS`), when `meshy --version` still reports a version before 1.2.0 afterwards, or
 when it reports 2.0 or newer (keep that one: something else may rely on it), run the pinned
 temporary package instead. It installs nothing, and the job's other commands run through it the
 same way (`meshy-cli/references/setup.md`, section 1):

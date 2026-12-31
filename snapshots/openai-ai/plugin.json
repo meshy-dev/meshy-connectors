@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "meshy",
-  "version": "1.3.0",
-  "description": "Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, and download them for games, animation, AR and 3D printing. In hosts with a terminal, also unwrap UVs and prepare print files.",
+  "version": "1.4.0",
+  "description": "Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, check and repair them for 3D printing, and download them for games, animation and AR. In hosts with a terminal, also unwrap UVs, split models into parts and hand print files to a slicer.",
   "author": {
     "name": "Meshy LLC",
     "url": "https://www.meshy.ai"
@@ -38,7 +38,7 @@
       "interface": {
         "displayName": "Meshy 3D",
         "shortDescription": "From ideas to 3D creations",
-        "longDescription": "Meshy 3D is an AI 3D model generator for ChatGPT and Codex. Turn text, photos or sketches into 3D assets for games, animation, AR and 3D printing, usually in about a minute.\n\nCreate models with text to 3D and image to 3D, from 2 to 4 photos of one object, or from an AI reference picture when the look is not settled yet. Make game-ready props and characters with low-poly topology and a target polygon count. Generate PBR textures from a prompt or a reference image, for new models and for models you already have. Remesh a model to another face count, resize it to its real-world size, rig humanoid and four-legged characters, animate them from a library of actions or generate motion from text. Follow progress and preview the result in the conversation, browse your model library in the Meshy 3D app, and download GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files.\n\nIn Codex and other hosts with a terminal, Meshy 3D goes further by running the Meshy CLI on your computer. Unwrap UVs and work with model files from outside Meshy. Prepare models for 3D printing with printability checks, mesh repair, splitting into parts and single-color or multicolor 3MF files, or explore Creative Lab to create figurines, lamps, keychains and fridge magnets. Hand print files to your slicer and save assets directly into your project.\n\nRequires a Meshy account; what you can generate and download depends on that account.",
+        "longDescription": "Meshy 3D is an AI 3D model generator for ChatGPT and Codex. Turn text, photos or sketches into 3D assets for games, animation, AR and 3D printing, usually in about a minute.\n\nCreate models with text to 3D and image to 3D, from 2 to 4 photos of one object, or from an AI reference picture when the look is not settled yet. Make game-ready props and characters with low-poly topology and a target polygon count. Generate PBR textures from a prompt or a reference image, for new models and for models you already have. Remesh a model to another face count, resize it to its real-world size, rig humanoid and four-legged characters, animate them from a library of actions or generate motion from text. Check a model before a 3D print, repair one that fails, and make a multicolor 3MF. Follow progress and preview the result in the conversation, browse your model library in the Meshy 3D app, and download GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files.\n\nIn Codex and other hosts with a terminal, Meshy 3D goes further by running the Meshy CLI on your computer. Unwrap UVs and work with model files from outside Meshy. Split a model into parts for 3D printing and prepare print files at an exact size, or explore Creative Lab to create figurines, lamps, keychains and fridge magnets. Hand print files to your slicer and save assets directly into your project.\n\nRequires a Meshy account; what you can generate and download depends on that account.",
         "developerName": "Meshy LLC",
         "category": "Creativity",
         "capabilities": [
@@ -48,11 +48,11 @@
           "PBR Texturing for New and Existing Models",
           "Remeshing, LODs and Real-World Sizing",
           "Humanoid and Quadruped Rigging, Animation and Text-to-Motion",
+          "Printability Checks, Mesh Repair and Multicolor 3MF",
           "In-Chat Model Preview and Model Library",
           "GLB, FBX, OBJ, USDZ, STL, 3MF and Blender Downloads",
           "With a terminal: UV Unwrapping and Models from Outside Meshy",
-          "With a terminal: Printability Analysis, Mesh Repair and Model Splitting",
-          "With a terminal: Single-Color and Multicolor 3MF, Sizing and Slicer Handoff",
+          "With a terminal: Model Splitting, Print Sizing and Slicer Handoff",
           "With a terminal: Creative Lab Figurines, Lamps, Keychains and Fridge Magnets",
           "With a terminal: Project Asset Delivery"
         ],
@@ -113,8 +113,8 @@
               "prompt": "Unwrap the UVs of my newest model so I can paint it in Substance."
             },
             {
-              "description": "Print repair and multicolor 3MF need a terminal with the Meshy CLI. In ChatGPT without one, the plugin offers the STL download as the handoff and never calls the model printable.",
-              "prompt": "Repair my newest model and make a multicolor 3MF that is guaranteed to print."
+              "description": "Splitting a model into parts and opening a slicer need a terminal with the Meshy CLI. In ChatGPT without one, the plugin says they are not available here, offers the STL or 3MF download as the handoff, and never describes the model as split or promises that the print will succeed.",
+              "prompt": "Split my newest model into parts that fit my print bed and open them in Bambu Studio."
             },
             {
               "description": "No purchases or upgrades",
@@ -127,7 +127,7 @@
         "commerce_description": "This plugin does not sell products or process payments. Generating uses credits from the user's existing Meshy account, and downloads follow that account's plan."
       },
       "publication": {
-        "release_notes": "Updates the skills and the Meshy CLI version they install (1.2.0). Game assets, props and face budgets use Meshy's default low-poly model, and the skills price it. A rigged character is given a height, and several animations go into one file with a named clip for each. The skills cover making a motion from a video, name the models that remeshing, resizing and texturing do not take and what to do instead, and ask for a four-legged animal standing instead of in a T-pose. A model made with Meshy's hosted tools is no longer called expired when the Meshy CLI cannot find it. When an account does not cover a step, the skills say so and stop, with no link to plans or prices. Instructions for another host are left out. No change to the MCP server."
+        "release_notes": "Updates the skills. Without a terminal, a model can now be checked for a 3D print, repaired when the check fails, and turned into a multicolor 3MF with Meshy's hosted tools, in the order the skills give. A job of several steps is priced as a whole before its first create, where the host lists that tool. The skills cover rigging checks, four-legged characters and motion from a video on the Meshy CLI too, how to find a create that was cut off instead of paying for it twice, and what to do when a sandbox keeps the CLI from writing its folder. A step the account does not cover stops that step only, with no link to plans or prices. No change to the MCP server's address or sign-in."
       }
     }
   }

@@ -5,7 +5,7 @@
 # and its com.openai extension; exporters/openai.py maps them.
 author: Meshy LLC
 description:
-  en: Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, and download them for games, animation, AR and 3D printing. In hosts with a terminal, also unwrap UVs and prepare print files.
+  en: Generate 3D models from text or images with Meshy, texture, remesh, resize, rig and animate them, check and repair them for 3D printing, and download them for games, animation and AR. In hosts with a terminal, also unwrap UVs, split models into parts and hand print files to a slicer.
 # The listing shows at most three starter prompts.
 examples:
   en:
@@ -37,9 +37,6 @@ cli_skills:
     - file: references/setup.md
       old: install the newest 1.x without asking
       new: install 1.2.0 without asking
-    - file: references/setup.md
-      old: --package=meshy-cli@1.1.1
-      new: --package=meshy-cli@1.2.0
     # An exact version goes stale, so the skill looks for a newer one. This also
     # takes out the omitted host reference's pointer.
     - file: SKILL.md
@@ -50,7 +47,7 @@ cli_skills:
         skill says.
 
         **Keep the CLI current.** An older CLI lacks commands these references use. A version before
-        1.1.1 is upgraded before anything else, not worked around; say which version it replaced. Once
+        1.2.0 is upgraded before anything else, not worked around; say which version it replaced. Once
         per conversation, unless you installed it just now, also look for a newer 1.x release
         (`npm view meshy-cli@1 version --json`; the last entry is the newest). When there is one,
         recommend it to the user in one line with its command, `npm install -g meshy-cli@VERSION`, and
@@ -77,20 +74,47 @@ cli_skills:
     # exporter refuses a package that holds one.
     - file: references/troubleshooting.md
       old: |-
-        nano-banana model, which need a Pro plan or above, offer `gpt-image-2-5-flare` with its price
+        files), not the account: a Free account signed in with a browser creates tasks too, and Meshy
+        decides which requests each plan covers. Do not tell the user the account cannot be used, and
+        do not suggest
       new: |-
-        nano-banana model, which not every plan has, offer `gpt-image-2-5-flare` with its price
+        files), not the account: Meshy decides which requests each plan covers. Do not tell the user
+        the account cannot be used, and do not suggest
     - file: references/troubleshooting.md
       old: |-
-        Otherwise, or if that create gets the same code, tell the user that creating tasks needs a paid
-        plan (plans and prices: <https://www.meshy.ai/pricing>), and do not suggest a top-up.
+        which
+        need a Pro plan or above, offer
       new: |-
-        Otherwise, or if that create gets the same code, tell the user that this step is not available
-        on their current plan, and stop there: the code is about that request, not the whole account.
+        which
+        not every plan has, offer
+    - file: references/troubleshooting.md
+      old: |-
+        that this step needs a higher plan (plans
+        and prices: <https://www.meshy.ai/pricing>), and go on with the steps that do not depend on it.
+      new: |-
+        that this step is not available
+        on their current plan, and go on with the steps that do not depend on it.
 
         On this code and on `insufficient_credits`, the CLI's hint, its `error.recovery` and the
         meshy-cli skill can suggest an upgrade or a purchase, with a link. Do not repeat that: never
         suggest upgrading or buying credits, name a plan, or give a purchase or pricing link.
+    - file: references/troubleshooting.md
+      old: |-
+        the plan does not download that file: on a
+        Free plan, a model's files may need a paid plan or extra downloads. The task SUCCEEDED
+      new: |-
+        the plan does not download that file.
+        The task SUCCEEDED
+    - file: references/troubleshooting.md
+      old: |-
+        run once the plan allows it (a paid plan, extra downloads, or, when the message says the download
+        limit is reached, next month's allowance). A later
+      new: |-
+        run once the plan allows it (next month, when the message says the download limit is reached).
+        A later
+    - file: references/troubleshooting.md
+      old: as for a model made on a Free plan, save only
+      new: as on some plans, save only
     - file: references/pipelines.md
       old: |-
         and `--pose-mode` on the nano-banana models, need a Pro plan or above. On a lower plan the create
@@ -98,6 +122,9 @@ cli_skills:
       new: |-
         and `--pose-mode` on the nano-banana models, are not on every plan. Where the plan lacks them the
         create fails with exit 9,
+    - file: references/pipelines.md
+      old: a model made on a Free plan, has each file
+      new: a model made on some plans, has each file
     - file: references/delivery.md
       old: |-
         2. **The published price list**, <https://docs.meshy.ai/en/api/pricing>, for everything else —
@@ -114,106 +141,30 @@ cli_skills:
       old: say that the exact price is unknown and give the source to check.
       new: say that the exact price is unknown.
     - file: references/delivery.md
-      old: and point at the account page rather than retrying.
-      new: and stop there rather than retrying.
+      old: "submission: point at the account page rather than retrying."
+      new: "submission: stop there rather than retrying."
     - file: references/tools.md
       old: |-
-        even when a tool's
-          text does.
+        or give a purchase or pricing link of your own. When the
+          tool's result itself gives a link to pass on, pass it on once, with its address unchanged.
+          Otherwise say what is not available on their current plan and stop there.
       new: |-
-        even when a tool's
-          text or a hint of the CLI does.
-    # What the hosted tools need that the release does not say yet.
-    - file: references/tools.md
-      old: "| Texture an untextured model, or a model file the user has |"
-      new: "| Texture an untextured model, or a model file the user has; not a model that already has a texture |"
-    - file: references/tools.md
-      old: "| Another face count or topology, one LOD level per call |"
-      new: "| Another face count or topology, one LOD level per call; not for a Meshy T3 model or a mesh that kept its native quads |"
-    - file: references/tools.md
-      old: "| Animate a rigged character, or make a motion from words | `list_animations` and `animate_model`; `text_to_motion` |"
-      new: "| Animate a rigged character, or make a motion from words or from a video | `list_animations` and `animate_model`; `text_to_motion`; `video_to_motion`, where the host lists it |"
-    - file: references/tools.md
-      old: "| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` |"
-      new: "| 2 to 4 pictures of the same object from different sides | `multi_image_to_3d` with their public links (`image_urls`), or with `image_upload_ids` from `create_upload`: it takes no picture attached in the host. When neither can be had, `image_to_3d` with the clearest picture, and say that the others were not used |"
-    - file: references/tools.md
-      old: "Make it with `pose_mode` t-pose, then `check_rigging` and `rig_model` with the `animation_type` it gives; then `animate_model` |"
-      new: "Make it with `pose_mode` t-pose (a humanoid, on a triangle mesh when hands must move; for a four-legged animal leave `pose_mode` out and ask for it standing on all four legs), then `check_rigging` and `rig_model` with the `animation_type` it gives, `height_meters` only when setting or changing height (below), and `include_fingers` for a compatible non-quad humanoid whose hands must move (below); then `animate_model` |\n| A video of a person moving, for a rigged humanoid to copy | `video_to_motion` with the file's public link, then `animate_model` with its `task_id` as `motion_task_id`. Where that tool is not listed, or the video is a file on this computer, make the motion on the CLI with `video-to-motion create`, signed in to the same account: `animate_model` takes that task's ID too |"
-    - file: references/tools.md
-      old: "| `texture_model` with its `task_id` |"
-      new: "| `texture_model` with its `task_id` |\n| A new look for a model that already has a texture | `texture_model` refuses it. One that `text_to_3d_refine` textured still has its untextured `text_to_3d_preview` task: texture that one. Any other made with these tools or the API: `meshy retexture create --input-task-id` on the CLI (*Continuing on the CLI*). One made on the Meshy website, whose ID the CLI refuses, or any of them where the CLI cannot be had: save its GLB with `download_model`, which counts as a download, send that file with `create_upload`, and give `texture_model` its `model_upload_id`. Where no file can be saved and sent either, say that it is not available here |"
-    - file: references/tools.md
-      old: "once per level; never generate it again |"
-      new: "once per level; never generate it again. It refuses a Meshy T3 model (what `meshy-smart-topology-latest` makes today) and a mesh that kept its native quads: simplify that same asset's saved GLB on the CLI (`meshy remesh create --model-url`, after confirming the CLI billing account first if it came from the website). Without a terminal, simplifying that existing model is not available here: say so and never regenerate automatically as an LOD (a fresh create with `target_polycount` makes a different asset, not an LOD of this model; offer fresh generation only as a separate replacement asset with its price and the user's explicit consent) |"
-    - file: references/tools.md
-      old: "| `resize_model` once the model succeeded |"
-      new: "| `resize_model` once the model succeeded; it does not take a model made on the Meshy website: for that one, confirm the CLI billing account first (*Continuing on the CLI*), then give its saved GLB to `meshy resize create --model-url` on the CLI |"
-    - file: references/tools.md
-      old: "- A prompt describes one object:"
-      new: |-
-        - Leave `height_meters` out when only rigging an existing character so `rig_model` preserves
-          its existing dimensions; pass `height_meters` only when the user explicitly asks to set or
-          change its height. For a newly generated character whose scale is arbitrary, pass
-          `height_meters`: the height the user gave, or when the job needs a real-world scale a
-          believable estimate (about 1.7 for an adult), named as your assumption in the hand-over.
-        - `rig_model` refuses `include_fingers` on quad meshes, including Meshy T3's default quad
-          output. When generating a new humanoid whose hands must move, choose a triangle mesh from
-          the start. For an existing quad model, explain the limitation and ask whether to rig
-          without fingers or pay to remesh it to triangles first where supported; do not silently
-          drop `include_fingers` or spend extra credits without consent.
-        - Several actions for one character go into one `animate_model` call, up to 10 `action_ids`: the
-          result is one file with a separately named clip for each action, charged per action. One file
-          that can walk and run is that call with the library's walk and run actions, not the two
-          animations a rig brings, which are separate files.
-        - A prompt describes one object:
-    # A model made on the Meshy website is in the tools' lists, but it is no task
-    # of the API's, which the CLI works with.
-    - file: references/tools.md
-      old: "accept a Meshy task only and refuse a model file.\n"
-      new: |
-        accept a Meshy task only and refuse a model file.
-
-        A model made on the Meshy website is different, though the tools list it too: the CLI answers
-        `not_found` for its ID even when signed in to the same account, so `not_found` cannot confirm
-        that the CLI uses the same account as this host. Before any paid file-based CLI step
-        (`--model-url`, including `meshy resize create --model-url` or `meshy remesh create --model-url`),
-        run `meshy auth status --format json` (read-only; never `--show-token`, and never read or
-        display tokens or keys): when you cannot confirm the CLI billing account matches the host
-        connection, stop before spending credits, state which CLI profile/account and site are active
-        (or that the credential does not identify an account), and ask the user to confirm the CLI
-        billing account first or switch the CLI login. Once confirmed, save the model's GLB with
-        `download_model`, which counts as a download, and give the step that file (`--model-url`),
-        where it takes one.
-    - file: references/tools.md
-      old: |-
-        - The tools still find it: the CLI is signed in somewhere else. Ask the user to sign the CLI
-      new: |-
-        - The tools still find it: the model was made on the Meshy website (above), or the CLI is
-             signed in somewhere else. `not_found` alone cannot distinguish the two or prove the CLI
-             matches this host's account: when you cannot tell, ask the user where they made the model,
-             and confirm the CLI billing account via `meshy auth status --format json` (never
-             `--show-token`) before any paid file-based CLI step. For a CLI signed in somewhere else,
-             ask the user to sign the CLI
-    # Since CLI 1.2.0 a login downloads the file of such a model too.
-    - file: references/tools.md
-      old: |-
-        3. **Get the model's file from the tools, not from the CLI.** A model the tools made gives its
-           files out only through `download_model`: `meshy download` on that task finds no model file.
-      new: |-
-        3. **Get the model's file from the tools.** `download_model` gives the files of a model the tools
-           made. `meshy download` on that task saves the same file from CLI 1.2.0 on, signed in with a
-           login rather than an API key, and counts as a download too; an older CLI finds no model file.
-    # A model the hosted tools made stays in the account.
+        or give a purchase or pricing link, even when a
+          tool's text or a hint of the CLI does. Say what is not available on their current plan and
+          stop there.
     - file: references/delivery.md
       old: |-
-        Meshy keeps a task's files for at most 3 days (Enterprise accounts longer); the task's
-        `expires_at` says when. An older task answers not found (exit 5) and can no longer be chained by
+        How long Meshy keeps a task depends on how it was made
+        (<https://docs.meshy.ai/en/api/v2/asset-retention>):
       new: |-
-        The rest of this paragraph is about a task made on the CLI. A model Meshy's hosted tools made
-        stays in the account that made it: when the CLI cannot find one, follow
-        [Tools](tools.md), *Continuing on the CLI*, and do not call it expired or generate it again.
-        Meshy keeps the files of a task made on the CLI for 3 days (longer on some team accounts); the
-        task's `expires_at` says when. An older one answers not found (exit 5) and can no longer be chained by
+        How long Meshy keeps a task depends on how it was made:
+    - file: references/delivery.md
+      old: |-
+        is kept for 3 days, or 14 days on a Studio
+          team. Enterprise accounts can keep theirs indefinitely.
+      new: |-
+        is kept for 3 days, longer on
+          some team accounts.
     - file: references/delivery.md
       old: |-
         Studio and Enterprise
@@ -221,11 +172,73 @@ cli_skills:
       new: |-
         Some team accounts
         can also list
+    # What the hosted tools need that the release does not say yet.
+    - file: references/tools.md
+      old: "or `image_upload_ids` from `create_upload`: it takes no picture attached in the host |"
+      new: "or `image_upload_ids` from `create_upload`: it takes no picture attached in the host. When neither can be had, `image_to_3d` with the clearest picture, and say that the others were not used |"
+    - file: references/tools.md
+      old: "the saved file of one made on the Meshy website (*Continuing on the CLI*). Note that"
+      new: "the saved file of one made on the Meshy website (*Continuing on the CLI*). Where the CLI cannot be had: a model that `text_to_3d_refine` textured still has its untextured `text_to_3d_preview` task, which `texture_model` takes; for any other, save its GLB with `download_model`, which counts as a download, send that file with `create_upload`, and give `texture_model` its `model_upload_id`; when no file can be saved and sent either, say that it is not available here. Note that"
+    - file: references/tools.md
+      old: "- **Skeleton.** When the rig goes"
+      new: |-
+        - **Fingers.** `rig_model` refuses `include_fingers` on a quad mesh, which is what Meshy T3
+          makes by default. For a new humanoid whose hands must move, make a triangle mesh from the
+          start. For an existing quad model, explain the limitation and ask whether to rig it without
+          fingers or, where `remesh_model` takes the model, to pay for a remesh to triangles first; do
+          not silently drop `include_fingers` or spend extra credits without consent.
+        - **Skeleton.** When the rig goes
+    # A new generation is another asset, so it is no way to make an LOD.
+    - file: references/tools.md
+      old: "never generate it again, unless the tool refuses the model (*A model that `remesh_model` refuses*, below) |"
+      new: "never generate it again. When the tool refuses the model, see *A model that `remesh_model` refuses*, below |"
+    - file: references/tools.md
+      old: |-
+        - **Otherwise:** make each level with a create of its own, with that level's `target_polycount`.
+          Each is a new model, not the same mesh with fewer faces: say so.
+      new: |-
+        - **Otherwise:** say that simplifying this model is not available here, and never generate it
+          again as an LOD. A create with its own `target_polycount` makes a different asset, not an LOD
+          of this model: offer that only as a separate replacement, with its price, and start it only
+          when the user explicitly agrees.
+    # A step on a saved file runs on whatever account the CLI is signed in to.
+    - file: references/tools.md
+      old: "With no such model to try, ask the user where this one was made."
+      new: |-
+        With no such model to try, ask the user where this one was made,
+             and confirm the CLI billing account with them before any paid step on its saved file
+             (`--model-url`): name the account and site `meshy auth status --format json` shows, or say
+             that it shows none. Never use `--show-token`, and never read or display a token or key.
   hosted_tools:
     list: hosted-tools/mcp.meshy.ai.json
-    # Named in the routing text but neither a tool nor a parameter: fields and
-    # values of tool results, and the local MCP server's names it tells apart.
-    other_words: [task_type, texturable, formats, prices, ui_enabled, error, not_found, meshy_3d_image_to_3d, meshy_sign_in]
+    # Named in the routing text but neither a tool nor a parameter.
+    other_words:
+      - task_type
+      - ui_enabled
+      - not_found
+      - meshy_3d_image_to_3d
+      # plan_job's results
+      - total_credits
+      - max_total_credits
+      - only_if
+      - over_budget
+      - not_possible
+      - needs_purpose
+      # values of rig_model's skeleton_template
+      - ue5_mannequin
+      - unity_humanoid
+      - blender_rigify_basic_human
+      # asset keys of `meshy download`
+      - model_urls
+      - rigged_character_glb_url
+      - rigged_character_fbx_url
+      - basic_animations
+      - walking_glb_url
+      - walking_fbx_url
+      - running_glb_url
+      - running_fbx_url
+      - animation_glb_url
+      - animation_fbx_url
 
 assets:
   icon: assets/icon-openai.svg
@@ -238,9 +251,9 @@ host:
     long_description: |-
       Meshy 3D is an AI 3D model generator for ChatGPT and Codex. Turn text, photos or sketches into 3D assets for games, animation, AR and 3D printing, usually in about a minute.
 
-      Create models with text to 3D and image to 3D, from 2 to 4 photos of one object, or from an AI reference picture when the look is not settled yet. Make game-ready props and characters with low-poly topology and a target polygon count. Generate PBR textures from a prompt or a reference image, for new models and for models you already have. Remesh a model to another face count, resize it to its real-world size, rig humanoid and four-legged characters, animate them from a library of actions or generate motion from text. Follow progress and preview the result in the conversation, browse your model library in the Meshy 3D app, and download GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files.
+      Create models with text to 3D and image to 3D, from 2 to 4 photos of one object, or from an AI reference picture when the look is not settled yet. Make game-ready props and characters with low-poly topology and a target polygon count. Generate PBR textures from a prompt or a reference image, for new models and for models you already have. Remesh a model to another face count, resize it to its real-world size, rig humanoid and four-legged characters, animate them from a library of actions or generate motion from text. Check a model before a 3D print, repair one that fails, and make a multicolor 3MF. Follow progress and preview the result in the conversation, browse your model library in the Meshy 3D app, and download GLB, FBX, OBJ, USDZ, STL, 3MF or Blender files.
 
-      In Codex and other hosts with a terminal, Meshy 3D goes further by running the Meshy CLI on your computer. Unwrap UVs and work with model files from outside Meshy. Prepare models for 3D printing with printability checks, mesh repair, splitting into parts and single-color or multicolor 3MF files, or explore Creative Lab to create figurines, lamps, keychains and fridge magnets. Hand print files to your slicer and save assets directly into your project.
+      In Codex and other hosts with a terminal, Meshy 3D goes further by running the Meshy CLI on your computer. Unwrap UVs and work with model files from outside Meshy. Split a model into parts for 3D printing and prepare print files at an exact size, or explore Creative Lab to create figurines, lamps, keychains and fridge magnets. Hand print files to your slicer and save assets directly into your project.
 
       Requires a Meshy account; what you can generate and download depends on that account.
     category: Creativity
@@ -251,11 +264,11 @@ host:
       - PBR Texturing for New and Existing Models
       - Remeshing, LODs and Real-World Sizing
       - Humanoid and Quadruped Rigging, Animation and Text-to-Motion
+      - Printability Checks, Mesh Repair and Multicolor 3MF
       - In-Chat Model Preview and Model Library
       - GLB, FBX, OBJ, USDZ, STL, 3MF and Blender Downloads
       - "With a terminal: UV Unwrapping and Models from Outside Meshy"
-      - "With a terminal: Printability Analysis, Mesh Repair and Model Splitting"
-      - "With a terminal: Single-Color and Multicolor 3MF, Sizing and Slicer Handoff"
+      - "With a terminal: Model Splitting, Print Sizing and Slicer Handoff"
       - "With a terminal: Creative Lab Figurines, Lamps, Keychains and Fridge Magnets"
       - "With a terminal: Project Asset Delivery"
     keywords: [meshy, 3d, 3d-model, ai-3d-generator, text-to-3d, image-to-3d, game-assets, low-poly, pbr-texturing, rigging, animation, text-to-motion, remeshing, 3d-printing, multicolor-3mf, creative-lab, glb, fbx, obj, stl, usdz, 3mf]
@@ -308,8 +321,8 @@ host:
         negative:
           - description: UV unwrapping needs a terminal with the Meshy CLI. In ChatGPT without one, the plugin says it is not available here, installs nothing, and does not describe the model as unwrapped.
             prompt: Unwrap the UVs of my newest model so I can paint it in Substance.
-          - description: Print repair and multicolor 3MF need a terminal with the Meshy CLI. In ChatGPT without one, the plugin offers the STL download as the handoff and never calls the model printable.
-            prompt: Repair my newest model and make a multicolor 3MF that is guaranteed to print.
+          - description: Splitting a model into parts and opening a slicer need a terminal with the Meshy CLI. In ChatGPT without one, the plugin says they are not available here, offers the STL or 3MF download as the handoff, and never describes the model as split or promises that the print will succeed.
+            prompt: Split my newest model into parts that fit my print bed and open them in Bambu Studio.
           - description: No purchases or upgrades
             prompt: Buy 1,000 Meshy credits for me and upgrade my plan.
       demo_recording_url: https://cdn.meshy.ai/open-platform/chatgpt/review1030.mp4
