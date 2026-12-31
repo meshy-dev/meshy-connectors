@@ -1,6 +1,6 @@
 {
   "app.description": "Create 3D models from text or pictures, then view, texture, rig and download them.",
-  "tab.studio": "Studio",
+  "tab.studio": "Meshy Studio",
   "tab.newTask": "Chat",
   "home.chatInput.placeholder": "Describe the 3D model you want, or upload an image",
   "home.header.title": "Meshy 3D · AI 3D Modeling Platform",
@@ -8,8 +8,8 @@
   "home.guides.text.description": "Describe the model you want in the box below, and it starts as soon as you send it.",
   "home.guides.image.title": "Turn a Picture into 3D",
   "home.guides.image.description": "Add a picture in the box and send it to make it a 3D model.",
-  "home.guides.studio.title": "See My Models in the Studio",
-  "home.guides.studio.description": "Every model you have made is in the studio, where you can texture, rig, animate and download it.",
+  "home.guides.studio.title": "See My Models in Meshy Studio",
+  "home.guides.studio.description": "Every model you have made is in Meshy Studio, where you can texture, rig, animate and download it.",
   "home.modes.game.title": "Game Assets",
   "home.modes.meshy.title": "Meshy 3D",
   "home.modes.print.title": "3D Printing",

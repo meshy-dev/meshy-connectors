@@ -1,9 +1,10 @@
 # WorkBuddy's Buddy apps (Buddy App 2.0). Unlike the connector package
 # (host/workbuddy), a Buddy app holds no server settings and no skill. It has
 # two tabs: 对话 (Chat), WorkBuddy's own chat home with Meshy's work modes,
-# where the app opens, and 工作室 (Studio), the studio page, whose shell
-# checks that the WorkBuddy connector filed under mcp.server_key is connected
-# and frames the studio UI, with Meshy's scene capsules in the chat beside it.
+# where the app opens, and Meshy 工作室 (Meshy Studio), the studio page, whose
+# shell checks that the WorkBuddy connector filed under mcp.server_key is
+# connected and frames the studio UI, with Meshy's scene capsules in the chat
+# beside it.
 # Its texts, prompts, icons and pages are under base/buddy-app/;
 # exporters/buddy_app.py maps them.
 host:

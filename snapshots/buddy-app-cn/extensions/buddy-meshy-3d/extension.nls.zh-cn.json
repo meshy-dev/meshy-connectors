@@ -1,6 +1,6 @@
 {
   "app.description": "用文字或图片生成 3D 模型，查看、贴图、绑骨并下载。",
-  "tab.studio": "工作室",
+  "tab.studio": "Meshy 工作室",
   "tab.newTask": "对话",
   "home.chatInput.placeholder": "描述你想要的 3D 模型，或上传一张图片",
   "home.header.title": "Meshy 3D · AI 建模平台",
@@ -8,8 +8,8 @@
   "home.guides.text.description": "在下方输入框描述想要的模型，发送后就开始生成。",
   "home.guides.image.title": "上传一张图片变成 3D",
   "home.guides.image.description": "在输入框添加一张图片再发送，就能做成 3D 模型。",
-  "home.guides.studio.title": "去工作室看我的模型",
-  "home.guides.studio.description": "生成过的模型都在工作室里，可以贴图、绑骨、加动画和下载。",
+  "home.guides.studio.title": "去 Meshy 工作室看我的模型",
+  "home.guides.studio.description": "生成过的模型都在 Meshy 工作室里，可以贴图、绑骨、加动画和下载。",
   "home.modes.game.title": "游戏资产",
   "home.modes.meshy.title": "Meshy 3D",
   "home.modes.print.title": "3D打印",
